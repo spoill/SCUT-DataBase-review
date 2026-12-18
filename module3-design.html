@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模块三：E-R 模型与关系规范化 (Ch7–Ch8) · 数据库系统复习笔记</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="btn-icon menu-toggle" id="menuToggle">☰ 目录</button>
+      <a class="topbar-brand" href="index.html">
+        <span class="brand-badge">DB EXAM</span>
+        <span>数据库系统复习站</span>
+      </a>
+    </div>
+    <nav class="topbar-nav">
+      <a href="index.html">总览</a>
+      <a href="module1-basics.html">一·基础模型</a>
+      <a href="module2-query.html">二·SQL与代数</a>
+      <a href="module3-design.html" class="active">三·ER与范式</a>
+      <a href="module4-storage-query.html">四·索引与优化</a>
+      <a href="module5-txn-recovery.html">五·事务与恢复</a>
+      <a href="cheatsheet.html">考前速查</a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="btn-icon" id="searchOpenBtn">🔍 搜索 <span class="kbd">Ctrl K</span></button>
+      <button class="btn-icon" id="themeToggle">🌙 夜间</button>
+      <button class="btn-icon" id="printWithAns">🖨️ 打印</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-title">Chapter 7 · E-R 模型</div>
+      <ul class="toc-list">
+        <li><a href="#ch7">Ch7 实体-联系模型</a></li>
+        <li><a href="#ch7-symbols" class="toc-sub">E-R 图符号与基数约束</a></li>
+        <li><a href="#ch7-weak" class="toc-sub">弱实体集与扩展 E-R</a></li>
+        <li><a href="#ch7-reduction" class="toc-sub">E-R 转关系模式规则</a></li>
+        <li><a href="#ch7-ex" class="toc-sub">📝 Ch7 课后习题自测</a></li>
+      </ul>
+      <div class="sidebar-title">Chapter 8 · 关系规范化</div>
+      <ul class="toc-list">
+        <li><a href="#ch8">Ch8 关系数据库设计</a></li>
+        <li><a href="#ch8-fd" class="toc-sub">函数依赖、公理与属性闭包</a></li>
+        <li><a href="#ch8-canonical" class="toc-sub">正则覆盖与冗余属性判定</a></li>
+        <li><a href="#ch8-nf" class="toc-sub">1NF / 2NF / 3NF / BCNF 辨析</a></li>
+        <li><a href="#ch8-decomp" class="toc-sub">无损/保依赖与两大分解算法</a></li>
+        <li><a href="#ch8-ex" class="toc-sub">📝 Ch8 课后习题自测</a></li>
+      </ul>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-hero">
+        <div class="eyebrow">Module 3 · Conceptual Design (E-R) &amp; Normalization Theory</div>
+        <h1>模块三：E-R 模型与关系规范化理论 (Ch7–Ch8)</h1>
+        <p>期末绝对拉分大题板块：E-R 图建模与关系模式转换、Armstrong 公理推导、属性闭包与候选码求解、正则覆盖 <span class="math">F<sub>c</sub></span>、无损连接与保持依赖检验、BCNF 分解与 3NF 合成算法。</p>
+        <div class="hero-meta">
+          <span class="tag core">📘 PPT: ch7.ppt, ch8-li(1).ppt</span>
+          <span class="tag hot">🔥 必考大题：E-R画图转表 / 求候选码 / BCNF vs 3NF 分解</span>
+          <span class="tag prof">🎯 老师提示：FD 精通，MVD/4NF 了解</span>
+        </div>
+      </div>
+
+      <!-- ==================== CHAPTER 7 ==================== -->
+      <section class="chapter-block" id="ch7">
+        <h2>
+          <span>Chapter 7: Database Design &amp; the E-R Model（E-R 模型）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-7">○ 标记本章状态</button>
+        </h2>
+
+        <h3 id="ch7-symbols">7.1 核心概念、属性分类与 E-R 符号速查</h3>
+        <div class="callout prof">
+          <div class="callout-title">🎯 老师 PPT 批注（ch7.ppt）</div>
+          <ul>
+            <li><b>E-R 中的 R 指 <span class="en">Relationship</span>（联系），而非 Relation（关系）</b>！</li>
+            <li><b>实体 vs 实体集</b>：一个具体的人（如小明）是实体 (<span class="en">Entity</span>)；所有学生的集合是实体集 (<span class="en">Entity Set</span>)。</li>
+            <li><b>属性表示法</b>：<u>下划线</u> = 主码；<b>缩进</b> = 复合属性 (<span class="en">Composite</span>)；<code>{attr}</code> = 多值属性 (<span class="en">Multivalued</span>，如多个手机号)；<code>attr()</code> = 派生属性 (<span class="en">Derived</span>，如年龄由生日算出)。</li>
+          </ul>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 760 220" width="760" height="220" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="erarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+              </marker>
+            </defs>
+            <!-- Row 1: Strong Entity -- 1:N -- Strong Entity -->
+            <rect x="20" y="18" width="120" height="54" rx="4" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+            <text x="80" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4ed8">instructor</text>
+            <line x1="20" y1="45" x2="140" y2="45" stroke="#93c5fd"/>
+            <text x="80" y="62" text-anchor="middle" font-size="11" text-decoration="underline" fill="#0f172a">ID</text>
+
+            <!-- Arrow to 1-side -->
+            <line x1="205" y1="45" x2="143" y2="45" stroke="#2563eb" stroke-width="2" marker-end="url(#erarr)"/>
+            <text x="174" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">“1” 端 (箭头)</text>
+
+            <!-- Diamond -->
+            <polygon points="255,17 305,45 255,73 205,45" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+            <text x="255" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6d28d9">advisor</text>
+
+            <!-- Double line to total participation N-side -->
+            <line x1="305" y1="42" x2="385" y2="42" stroke="#059669" stroke-width="1.8"/>
+            <line x1="305" y1="48" x2="385" y2="48" stroke="#059669" stroke-width="1.8"/>
+            <text x="345" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">“N” 端 (双线=全参与)</text>
+
+            <rect x="385" y="18" width="120" height="54" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+            <text x="445" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857">student</text>
+            <line x1="385" y1="45" x2="505" y2="45" stroke="#6ee7b7"/>
+            <text x="445" y="62" text-anchor="middle" font-size="11" text-decoration="underline" fill="#0f172a">ID</text>
+
+            <!-- Cardinality guide box on right -->
+            <rect x="530" y="16" width="215" height="92" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+            <text x="542" y="35" font-size="12" font-weight="700" fill="#0f172a">基数约束方向（必记！）</text>
+            <text x="542" y="54" font-size="11.2" fill="#334155">• 箭头指向谁，谁就是 “1” 端</text>
+            <text x="542" y="71" font-size="11.2" fill="#334155">• 无箭头直线 = “多 (Many)” 端</text>
+            <text x="542" y="88" font-size="11.2" fill="#334155">• 双线 = Total Participation (全参与)</text>
+            <text x="542" y="103" font-size="10.8" fill="#64748b">• l..h 标法：0..* 任意，1..1 恰一个</text>
+
+            <!-- Row 2: Identifying entity + Weak entity -->
+            <rect x="20" y="128" width="120" height="60" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+            <text x="80" y="148" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">course (强实体)</text>
+            <line x1="20" y1="156" x2="140" y2="156" stroke="#fcd34d"/>
+            <text x="80" y="174" text-anchor="middle" font-size="11" text-decoration="underline" fill="#0f172a">course_id</text>
+
+            <line x1="195" y1="158" x2="143" y2="158" stroke="#d97706" stroke-width="1.8" marker-end="url(#erarr)"/>
+
+            <!-- Double Diamond -->
+            <polygon points="255,126 312,158 255,190 198,158" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+            <polygon points="255,132 303,158 255,184 207,158" fill="none" stroke="#dc2626" stroke-width="1.4"/>
+            <text x="255" y="162" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">sec_course</text>
+
+            <!-- Double line to weak entity -->
+            <line x1="312" y1="155" x2="380" y2="155" stroke="#dc2626" stroke-width="1.8"/>
+            <line x1="312" y1="161" x2="380" y2="161" stroke="#dc2626" stroke-width="1.8"/>
+
+            <!-- Double Box Weak Entity -->
+            <rect x="380" y="124" width="150" height="68" rx="4" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+            <rect x="385" y="129" width="140" height="58" rx="2" fill="none" stroke="#dc2626" stroke-width="1.2"/>
+            <text x="455" y="147" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">section (弱实体)</text>
+            <line x1="385" y1="154" x2="525" y2="154" stroke="#fca5a5"/>
+            <text x="455" y="170" text-anchor="middle" font-size="10.8" fill="#0f172a">sec_id, semester, year</text>
+            <line x1="400" y1="175" x2="510" y2="175" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="4,3"/>
+
+            <rect x="550" y="124" width="195" height="68" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+            <text x="562" y="144" font-size="11.5" font-weight="700" fill="#b91c1c">弱实体 3 要素：</text>
+            <text x="562" y="161" font-size="11" fill="#334155">1. 双框 + 双菱形标识联系</text>
+            <text x="562" y="176" font-size="11" fill="#334155">2. 虚线下划线 = 分辨符 (Discriminator)</text>
+            <text x="562" y="190" font-size="10.5" fill="#64748b">3. 主码 = 强实体主码 + 分辨符</text>
+          </svg>
+          <div class="diagram-caption">图 7.1 教材标准 E-R 图符号体系（箭头指向 “1” 端，双线表全参与，双框/双菱形表弱实体及标识联系）</div>
+        </div>
+
+        <h3 id="ch7-weak">7.2 弱实体集（Weak Entity Sets）与扩展 E-R 特性</h3>
+        <ul>
+          <li><b>弱实体集</b>：自身没有足够属性构成主码，必须依赖<b>标识实体集 (<span class="en">Identifying / Owner Entity Set</span>)</b> 存在。弱实体到标识联系必须是<b>全参与（双线）</b>，且从弱实体到强实体是<b>多对一</b>。</li>
+          <li><b>辨析（Ex 7.7 常考）</b>：弱实体集在 E-R 图中<b>不应重复列出</b>强实体的主码属性（如 <code>section</code> 图中不写 <code>course_id</code>，否则冗余），但在转为关系模式时<b>必须加上</b>强实体主码构成联合主码！</li>
+          <li><b>特化与概化 (<span class="en">Specialization &amp; Generalization</span>)</b>：用空心三角箭头表示 <code>ISA</code>（子集继承）。两大约束：
+            <ul>
+              <li><b>不相交 vs 重叠</b>：<code>Disjoint</code>（一个父类实体最多属于一个子类）vs <code>Overlapping</code>（可同属多个子类）。</li>
+              <li><b>全参与 vs 部分参与</b>：<code>Total</code>（每个父类实体必须属于至少一个子类）vs <code>Partial</code>（默认）。</li>
+            </ul>
+          </li>
+          <li><b>聚集 (<span class="en">Aggregation</span>)</b>：当需要在“联系集”之上再建立联系时，用大矩形把一个联系集及其关联实体包起来视为一个抽象高层实体，消除三元/四元联系冗余。</li>
+          <li><b>三元联系的基数箭头规则</b>：在三元（或多元）联系上<b>最多允许画一个箭头</b>（因为画两个箭头会有语义歧义）。</li>
+        </ul>
+
+        <h3 id="ch7-reduction">7.3 E-R 图转换为关系模式（Reduction to Relational Schemas）必背规则</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>E-R 构件</th><th>转换后的关系模式与主码规则</th><th>冗余消除（合并）原则</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>强实体集</b></td><td>直接建表，保留简单属性；<b>复合属性拍平</b>为各子属性；主码不变。</td><td>—</td></tr>
+              <tr><td><b>弱实体集</b></td><td>建表，包含自身所有属性 + <b>强实体集主码</b>；主码 = <code>(强实体主码, 分辨符)</code>；外码参照强实体。</td><td><b>标识联系集（双菱形）完全冗余，直接删除不建表！</b></td></tr>
+              <tr><td><b>多值属性 <code>{M}</code></b></td><td>单独建表 <code>EM(实体主码, M)</code>，主码为全部属性 <code>(实体主码, M)</code>。</td><td>—</td></tr>
+              <tr><td><b>多对多联系 (M:N)</b></td><td><b>必须单独建表</b>，属性 = 两端主码 + 联系自身属性；<b>主码 = 两端主码的并集</b>。</td><td>无法合并。</td></tr>
+              <tr><td><b>一对多 / 多对一 (1:N)</b></td><td>单独建表时主码 = <b>“多 (Many)”端实体的主码</b>（老师小结：“关系的主键是所有 many 对应的主键”）。</td><td><b>可合并到“多”端实体表中</b>（将“1”端主码及联系属性加入“多”端表作外码）；若“多”端为全参与则外码声明 <code>NOT NULL</code>，无空值浪费！</td></tr>
+              <tr><td><b>一对一 (1:1)</b></td><td>两端主码任选其一作联系表主码（另一端设为 <code>UNIQUE</code>）。</td><td><b>可合并到任意一端实体表</b>（优先合并到<b>全参与</b>的那一端以减少 NULL）。</td></tr>
+              <tr><td><b>特化 (ISA) 转换</b></td><td colspan="2"><b>方法 1（父子各建表）</b>：父类建表存公共属性，每个子类建表存<code>(父类主码, 子类特有属性)</code>；<br><b>方法 2（只建子类表）</b>：仅适用于 <b>Disjoint + Total</b> 特化，每个子类表复制全部父类属性（无需父类表）。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ch7-ex">📝 Chapter 7 课后习题自测</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-7-7" data-id="ex-7.7">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 7.7</span>
+              <span class="ex-title">为什么弱实体集在 E-R 图中不写出强实体的主码？</span>
+              <span class="tag hot">高频简答</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Explain why the primary key of the identifying entity set should <em>not</em> be explicitly added as an attribute of a weak entity set in an E-R diagram.</div>
+            <div class="ex-cn">中文题意：为什么 E-R 图中弱实体集里不显式加入标识实体集的主码属性？</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>英文标准答题</b>：The primary key of a weak entity set is implicitly inferred from its identifying relationship with the strong entity set. Explicitly duplicating those attributes in the weak entity set causes <b>redundancy</b> (the information is already represented by the identifying relationship) and risks inconsistency.</p>
+              <p>（注意：仅在<b>E-R 图阶段</b>不写；转换成<b>关系表</b>时必须把强实体主码加入弱实体表作为联合主码和外码！）</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-7-8" data-id="ex-7.8">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 7.8 &amp; 7.9 &amp; 7.10</span>
+              <span class="ex-title">如何用 SQL 约束实现 1:1、N:1 及全参与约束？</span>
+              <span class="tag hot">必考转换细节</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">(7.8) Can primary key + foreign key on a separate relationship table <code>sec_course</code> enforce total participation?<br>(7.9) How to enforce a 1:1 constraint on <code>advisor(s_ID, i_ID)</code> in SQL?<br>(7.10) When merging a many-to-one relationship R(A → B) into table A, how to enforce total participation of A in R?</div>
+            <div class="ex-cn">中文题意：三道连环题考察关系模式中主码/外码/<code>UNIQUE</code>/<code>NOT NULL</code> 对基数约束和全参与约束的表达能力。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <ul>
+                <li><b>7.8（独立联系表无法表达全参与）</b>：在单独的联系表上设主码+外码可以保证多对一（N:1），但<b>不能</b>保证强/弱实体在联系中的全参与（因为某实体可以完全不出现在联系表中）。</li>
+                <li><b>7.9（1:1 约束写法）</b>：在 <code>advisor(s_ID, i_ID)</code> 中将 <code>s_ID</code> 设为 <code>PRIMARY KEY</code>，同时对 <code>i_ID</code> 声明 <b><code>UNIQUE</code></b>（使其成为候选码/超码）。</li>
+                <li><b>7.10（合并表表达 N 端全参与）</b>：将 N:1 联系合并进 N 端表 A 后，只需把引入的指向 B 的外码属性声明为 <b><code>NOT NULL</code></b>，即可强制要求 A 中每个元组都必须关联到一个 B！（但 1 端的全参与仍无法仅靠外码实现。）</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CHAPTER 8 ==================== -->
+      <section class="chapter-block" id="ch8">
+        <h2>
+          <span>Chapter 8: Relational Database Design（关系规范化理论 · ch8-li）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-8">○ 标记本章状态</button>
+        </h2>
+
+        <h3 id="ch8-fd">8.1 函数依赖（FD）、Armstrong 公理与属性闭包 <span class="math">α<sup>+</sup></span></h3>
+        <ul>
+          <li><b>函数依赖 (<span class="en">Functional Dependency</span>, <span class="math">α → β</span>)</b>：若任意合法实例中两元组在 <span class="math">α</span> 上取值相同，则在 <span class="math">β</span> 上必相同。</li>
+          <li><b>平凡函数依赖 (<span class="en">Trivial FD</span>)</b>：当且仅当 <span class="math">β ⊆ α</span>（如 <span class="math">AB → A</span>）。</li>
+          <li><b>Armstrong 三大基本公理（可靠且完备 <span class="en">Sound and Complete</span>）</b>：
+            <ol>
+              <li><b>自反律 (<span class="en">Reflexivity</span>)</b>：若 <span class="math">β ⊆ α</span>，则 <span class="math">α → β</span>。</li>
+              <li><b>增补律 (<span class="en">Augmentation</span>)</b>：若 <span class="math">α → β</span>，则 <span class="math">γα → γβ</span>。</li>
+              <li><b>传递律 (<span class="en">Transitivity</span>)</b>：若 <span class="math">α → β</span> 且 <span class="math">β → γ</span>，则 <span class="math">α → γ</span>。</li>
+            </ol>
+          </li>
+          <li><b>三大推论规则</b>：合并律 (<span class="en">Union</span>: <span class="math">α→β, α→γ ⇒ α→βγ</span>)、分解律 (<span class="en">Decomposition</span>: <span class="math">α→βγ ⇒ α→β, α→γ</span>)、伪传递律 (<span class="en">Pseudotransitivity</span>: <span class="math">α→β, γβ→δ ⇒ αγ→δ</span>)。</li>
+        </ul>
+
+        <div class="callout algo">
+          <div class="callout-title">📐 必背算法 1：求属性闭包 <span class="math">α<sup>+</sup></span> &amp; 找出全部候选码（四步法）</div>
+          <p><b>求 <span class="math">α<sup>+</sup></span></b>：令 <code>result = α</code>；不断扫描 <span class="math">F</span> 中每条 <span class="math">β → γ</span>，若 <span class="math">β ⊆ result</span>，则把 <span class="math">γ</span> 并入 <code>result</code>，直到 <code>result</code> 不再增长。</p>
+          <p><b>求全部候选码四步法（考试 100% 必考，绝不漏码！）</b>：</p>
+          <ol>
+            <li>将 <span class="math">R</span> 的属性分为 4 类：
+              <ul>
+                <li><b>L 类</b>（仅出现在 FD 左侧）与 <b>N 类</b>（左右都未出现）→ <b>必定属于每一个候选码！</b>记作核心集 <span class="math">K<sub>0</sub> = L ∪ N</span>。</li>
+                <li><b>R 类</b>（仅出现在 FD 右侧）→ <b>绝不会出现在任何候选码中！</b></li>
+                <li><b>LR 类</b>（左右两侧都出现）→ 待组合的候选属性。</li>
+              </ul>
+            </li>
+            <li>先算 <span class="math">K<sub>0</sub><sup>+</sup></span>：若 <span class="math">K<sub>0</sub><sup>+</sup> = R</span>，则 <span class="math">K<sub>0</sub></span> 是<b>唯一候选码</b>，结束！</li>
+            <li>否则，依次从 LR 类中挑 1 个、2 个…属性与 <span class="math">K<sub>0</sub></span> 组合求闭包；若某组合 <span class="math">X</span> 满足 <span class="math">X<sup>+</sup> = R</span>，则 <span class="math">X</span> 是候选码，且<b>不再扩展 <span class="math">X</span> 的任何超集</b>（剪枝保证极小性）。</li>
+            <li><b>主属性 (<span class="en">Prime Attribute</span>)</b>：出现在<b>至少一个</b>候选码中的属性；其余为非主属性 (<span class="en">Non-prime</span>)。</li>
+          </ol>
+        </div>
+
+        <h3 id="ch8-canonical">8.2 正则覆盖（Canonical Cover <span class="math">F<sub>c</sub></span>）与冗余属性判定</h3>
+        <div class="callout algo">
+          <div class="callout-title">📐 必背算法 2：计算正则覆盖 <span class="math">F<sub>c</sub></span>（3NF 合成算法的前置必经步！）</div>
+          <p>反复执行以下两步直到 <span class="math">F</span> 不再变化：</p>
+          <ol>
+            <li><b>合并同左部</b>：用合并律把 <span class="math">α → β<sub>1</sub></span> 和 <span class="math">α → β<sub>2</sub></span> 合并为 <span class="math">α → β<sub>1</sub> β<sub>2</sub></span>。</li>
+            <li><b>消除冗余属性 (<span class="en">Extraneous Attributes</span>)</b>：对每条 <span class="math">α → β</span>：
+              <ul>
+                <li><b>测左侧属性 <span class="math">A ∈ α</span> 是否冗余</b>：在原 <span class="math">F</span> 下求 <span class="math">(α - {A})<sup>+</sup></span>，若包含 <span class="math">β</span>，则 <span class="math">A</span> 冗余，可删去！</li>
+                <li><b>测右侧属性 <span class="math">A ∈ β</span> 是否冗余</b>：从 <span class="math">F</span> 中把 <span class="math">α → β</span> 改为 <span class="math">α → (β - {A})</span> 得到 <span class="math">F'</span>，在 <b><span class="math">F'</span> 下</b>求 <span class="math">α<sup>+</sup></span>，若仍包含 <span class="math">A</span>，则 <span class="math">A</span> 冗余，可删去！</li>
+              </ul>
+            </li>
+          </ol>
+          <p>⚠️ <b>关键易错点</b>：测左部在<b>原 <span class="math">F</span></b> 下算闭包；测右部必须在<b>去掉该右部属性后的 <span class="math">F'</span></b> 下算闭包！每删掉一个属性要立刻更新 <span class="math">F</span> 再测下一个！</p>
+        </div>
+
+        <h3 id="ch8-nf">8.3 范式体系对比（1NF → 2NF → 3NF → BCNF → 4NF）</h3>
+        <div class="diagram-box">
+          <svg viewBox="0 0 750 185" width="750" height="185" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="nfarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+              </marker>
+            </defs>
+            <rect x="10" y="25" width="122" height="125" rx="9" fill="#f8fafc" stroke="#64748b" stroke-width="1.6"/>
+            <text x="71" y="50" text-anchor="middle" font-size="14" font-weight="800" fill="#334155">1NF</text>
+            <text x="71" y="72" text-anchor="middle" font-size="11" fill="#475569">所有域为原子值</text>
+            <text x="71" y="90" text-anchor="middle" font-size="10.5" fill="#64748b">无复合/多值属性</text>
+
+            <line x1="132" y1="88" x2="158" y2="88" stroke="#475569" stroke-width="1.6" marker-end="url(#nfarr)"/>
+
+            <rect x="160" y="25" width="132" height="125" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="226" y="50" text-anchor="middle" font-size="14" font-weight="800" fill="#1d4ed8">2NF</text>
+            <text x="226" y="72" text-anchor="middle" font-size="11" fill="#1e40af">消除非主属性对</text>
+            <text x="226" y="88" text-anchor="middle" font-size="11" fill="#1e40af">候选码的<b>部分依赖</b></text>
+            <text x="226" y="114" text-anchor="middle" font-size="10" fill="#64748b">(若所有候选码均单属性</text>
+            <text x="226" y="128" text-anchor="middle" font-size="10" fill="#64748b">则自动满足 2NF)</text>
+
+            <line x1="292" y1="88" x2="318" y2="88" stroke="#475569" stroke-width="1.6" marker-end="url(#nfarr)"/>
+
+            <rect x="320" y="25" width="150" height="125" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+            <text x="395" y="50" text-anchor="middle" font-size="14" font-weight="800" fill="#047857">3NF (重点)</text>
+            <text x="395" y="70" text-anchor="middle" font-size="10.8" fill="#065f46">对每个 α→β，满足其一：</text>
+            <text x="395" y="88" text-anchor="middle" font-size="10.5" fill="#065f46">1. 平凡 (β⊆α)</text>
+            <text x="395" y="104" text-anchor="middle" font-size="10.5" fill="#065f46">2. α 是超码</text>
+            <text x="395" y="120" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">3. β−α 全是主属性</text>
+            <text x="395" y="140" text-anchor="middle" font-size="10" fill="#059669">✓ 无损 + ✓ 保持依赖</text>
+
+            <line x1="470" y1="88" x2="496" y2="88" stroke="#475569" stroke-width="1.6" marker-end="url(#nfarr)"/>
+
+            <rect x="498" y="25" width="145" height="125" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+            <text x="570" y="50" text-anchor="middle" font-size="14" font-weight="800" fill="#b45309">BCNF (重点)</text>
+            <text x="570" y="70" text-anchor="middle" font-size="10.8" fill="#92400e">对每个 α→β，满足其一：</text>
+            <text x="570" y="88" text-anchor="middle" font-size="10.5" fill="#92400e">1. 平凡 (β⊆α)</text>
+            <text x="570" y="104" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">2. α 是超码</text>
+            <text x="570" y="122" text-anchor="middle" font-size="10" fill="#92400e">(取消第3条宽容条件!)</text>
+            <text x="570" y="140" text-anchor="middle" font-size="10" fill="#d97706">✓ 无损 ✗ 不一定保依赖</text>
+
+            <line x1="643" y1="88" x2="665" y2="88" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#nfarr)"/>
+
+            <rect x="667" y="40" width="75" height="95" rx="8" fill="#f5f3ff" stroke="#a78bfa" stroke-dasharray="4,2"/>
+            <text x="704" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="#6d28d9">4NF</text>
+            <text x="704" y="86" text-anchor="middle" font-size="10" fill="#6d28d9">消除非平凡</text>
+            <text x="704" y="100" text-anchor="middle" font-size="10" fill="#6d28d9">MVD α→→β</text>
+            <text x="704" y="120" text-anchor="middle" font-size="10" fill="#7c3aed">(课堂:了解)</text>
+          </svg>
+          <div class="diagram-caption">图 8.1 范式严格递进关系：4NF ⊂ BCNF ⊂ 3NF ⊂ 2NF ⊂ 1NF（BCNF 必然是 3NF，3NF 必然是 2NF）</div>
+        </div>
+
+        <h3 id="ch8-decomp">8.4 无损连接、保持依赖与 BCNF / 3NF 分解算法</h3>
+        <div class="grid-2">
+          <div class="mini-card">
+            <h4>① 无损连接检验 (<span class="en">Lossless-Join</span>)</h4>
+            <p>二元分解 <span class="math">R = R<sub>1</sub> ∪ R<sub>2</sub></span> 无损 <b>当且仅当</b> 至少满足其一：</p>
+            <div class="formula-box">
+              (R<sub>1</sub> ∩ R<sub>2</sub>) → R<sub>1</sub> &nbsp; 或 &nbsp; (R<sub>1</sub> ∩ R<sub>2</sub>) → R<sub>2</sub>
+            </div>
+            <p>即：两表公共属性必须是至少其中一张表的<b>超码</b>！（注：左部含 NULL 会破坏无损性，见 Ex 8.10。）</p>
+          </div>
+          <div class="mini-card">
+            <h4>② 保持依赖检验 (<span class="en">Dependency Preservation</span>)</h4>
+            <p>不必算庞大的 <span class="math">F<sup>+</sup></span>！对 <span class="math">F</span> 中每条 <span class="math">α → β</span> 用多项式算法检验：</p>
+            <ol style="font-size:13.8px;">
+              <li>令 <code>result = α</code>；</li>
+              <li>循环遍历每个子模式 <span class="math">R<sub>i</sub></span>：计算 <code>t = (result ∩ R<sub>i</sub>)<sup>+</sup> ∩ R<sub>i</sub></code>（在原 <span class="math">F</span> 下求闭包再与 <span class="math">R<sub>i</sub></span> 求交），令 <code>result = result ∪ t</code>；</li>
+              <li>若最终 <span class="math">β ⊆ result</span>，则该依赖被保持！所有 FD 都通过则整个分解保持依赖。</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="callout prof">
+          <div class="callout-title">🎯 老师 PPT 核心算法与引理（ch8-li(1).ppt Slide 38–74）</div>
+          <ul>
+            <li><b>BCNF 分解算法 + 李老师引理（Slide 39）</b>：
+              <ul>
+                <li>若 <span class="math">R<sub>i</sub></span> 不是 BCNF，必存在违例依赖 <span class="math">α → β</span>（<span class="math">α</span> 不是 <span class="math">R<sub>i</sub></span> 超码）。由引理，只需将有交集的情况化为无交集 <span class="math">α ∩ β = ∅</span>（把 <span class="math">β</span> 替换为 <span class="math">β - α</span>），然后拆分为：<b><span class="math">R<sub>i1</sub> = (α ∪ β)</span></b> 与 <b><span class="math">R<sub>i2</sub> = (R<sub>i</sub> - β)</span></b>（注意 <span class="math">α</span> 留在 <span class="math">R<sub>i2</sub></span> 作外码！）。</li>
+                <li>重复检查每个叶节点直到全部满足 BCNF。<b>性质：100% 无损、100% 无 FD 冗余，但可能丢弃依赖保持！</b></li>
+                <li>⚠️ <b>易错点</b>：检查原始表 <span class="math">R</span> 是否 BCNF 只需看 <span class="math">F</span>，但检查分解后的子模式 <span class="math">R<sub>i</sub></span> 时必须考虑 <span class="math">F<sup>+</sup></span> 投影到 <span class="math">R<sub>i</sub></span> 的全部依赖！</li>
+              </ul>
+            </li>
+            <li><b>3NF 合成算法（必背 3 步）</b>：
+              <ol>
+                <li>先求 <span class="math">F</span> 的<b>正则覆盖 <span class="math">F<sub>c</sub></span></b>；</li>
+                <li>对 <span class="math">F<sub>c</sub></span> 中每条 <span class="math">α → β</span>，建一个关系模式 <span class="math">R<sub>i</sub> = (α ∪ β)</span>；</li>
+                <li>若目前没有任何 <span class="math">R<sub>i</sub></span> 包含原表 <span class="math">R</span> 的一个候选码，则<b>额外加一个只含某候选码 <span class="math">K</span> 的表</b>（保证无损连接！见 Ex 8.14）；最后删去被其他模式真包含的冗余表。</li>
+              </ol>
+              <b>性质：100% 3NF + 100% 无损 + 100% 保持依赖</b>，代价是可能残留极少量冗余（如 <span class="math">R(J,K,L), JK→ L, L→ K</span>）。
+            </li>
+          </ul>
+        </div>
+
+        <h3 id="ch8-ex">📝 Chapter 8 课后习题自测（考前必全刷！）</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-8-1" data-id="ex-8.1">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 8.1 &amp; 8.6 &amp; 8.7 &amp; 8.13</span>
+              <span class="ex-title">一题贯通：候选码 + 正则覆盖 + 无损连接 + 保持依赖</span>
+              <span class="tag hot">超级母题</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Given <code>R = (A, B, C, D, E)</code> and <code>F = { A → BC, CD → E, B → D, E → A }</code>:<br>
+            (8.6) List all candidate keys of R.<br>
+            (8.7) Compute canonical cover F<sub>c</sub>.<br>
+            (8.1) Show that decomposing R into R<sub>1</sub>(A, B, C) and R<sub>2</sub>(A, D, E) is lossless-join.<br>
+            (8.13) Show that this decomposition is <em>not</em> dependency-preserving.</div>
+            <div class="ex-cn">中文题意：经典四连问——求全部候选码、求正则覆盖、证无损分解、证不保持依赖。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <ol>
+                <li><b>(8.6) 全部候选码</b>：
+                  <ul>
+                    <li><span class="math">A<sup>+</sup> = {A,B,C,D,E} = R ⇒</span> <b><code>A</code></b> 是候选码；</li>
+                    <li>因 <span class="math">E → A</span>，<span class="math">E<sup>+</sup> = R ⇒</span> <b><code>E</code></b> 是候选码；</li>
+                    <li>因 <span class="math">CD → E</span>，检查 <span class="math">C<sup>+</sup>={C}, D<sup>+</sup>={D}</span> 都不是码，故 <b><code>CD</code></b> 是候选码；</li>
+                    <li>因 <span class="math">B → D</span>，有 <span class="math">BC → CD → E → A</span>，检查 <span class="math">B<sup>+</sup>={B,D}, C<sup>+</sup>={C}</span> 都不是码，故 <b><code>BC</code></b> 是候选码。</li>
+                    <li>共 4 个候选码：<b><code>{A, E, CD, BC}</code></b>。</li>
+                  </ul>
+                </li>
+                <li><b>(8.7) 正则覆盖 <span class="math">F<sub>c</sub></span></b>：各左部互异；测 <code>CD→E</code> 的左部：<span class="math">C<sup>+</sup>={C}</span> 不含 E，<span class="math">D<sup>+</sup>={D}</span> 不含 E，均不冗余；测 <code>A→BC</code> 的右部：去掉 B 后 <span class="math">A<sup>+</sup>={A,C}</span> 不含 B，去掉 C 后 <span class="math">A<sup>+</sup>={A,B,D}</span> 不含 C，均不冗余。因此 <b><span class="math">F<sub>c</sub> = F</span></b>。</li>
+                <li><b>(8.1) 无损连接证明</b>：<span class="math">R<sub>1</sub> ∩ R<sub>2</sub> = {A}</span>，而 <span class="math">A</span> 是 <span class="math">R</span> 的候选码，故 <span class="math">A → ABC</span>（即 <span class="math">R<sub>1</sub> ∩ R<sub>2</sub> → R<sub>1</sub></span>）成立 → <b>无损连接</b>！</li>
+                <li><b>(8.13) 不保持依赖证明</b>：检验 <span class="math">B → D</span>：在 <span class="math">R<sub>1</sub>(A,B,C)</span> 中 <span class="math">B<sup>+</sup> ∩ R<sub>1</sub> = {B,D} ∩ {A,B,C} = {B}</span>；在 <span class="math">R<sub>2</sub>(A,D,E)</span> 中 <span class="math">({B} ∩ R<sub>2</sub>)<sup>+</sup> = ∅</span>。最终 <code>result = {B}</code> 不含 <span class="math">D</span>！故 <b><span class="math">B → D</span>（以及 <span class="math">CD → E</span>）未被保持</b>。</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-8-4" data-id="ex-8.4">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 8.4 &amp; 8.5</span>
+              <span class="ex-title">用 Armstrong 公理证明合并律与伪传递律</span>
+              <span class="tag light">Practice Exercise</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Use Armstrong's axioms to prove the soundness of (8.4) the union rule and (8.5) the pseudotransitivity rule.</div>
+            <div class="ex-cn">中文题意：仅用自反、增补、传递三条基本公理证明合并律和伪传递律。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>(8.4) 合并律（已知 <span class="math">α → β, α → γ</span>，证 <span class="math">α → βγ</span>）</b>：</p>
+              <ol>
+                <li><span class="math">α → β</span> 增补 <span class="math">α</span> 得 <span class="math">αα → αβ</span>，即 <span class="math">α → αβ</span>；</li>
+                <li><span class="math">α → γ</span> 增补 <span class="math">β</span> 得 <span class="math">αβ → βγ</span>；</li>
+                <li>对 <span class="math">α → αβ</span> 与 <span class="math">αβ → βγ</span> 用传递律，得 <span class="math">α → βγ</span>。</li>
+              </ol>
+              <p><b>(8.5) 伪传递律（已知 <span class="math">α → β, γβ → δ</span>，证 <span class="math">αγ → δ</span>）</b>：</p>
+              <ol>
+                <li><span class="math">α → β</span> 增补 <span class="math">γ</span> 得 <span class="math">αγ → γβ</span>；</li>
+                <li>与 <span class="math">γβ → δ</span> 用传递律，得 <span class="math">αγ → δ</span>。</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-8-9" data-id="ex-8.9">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 8.9</span>
+              <span class="ex-title">用 SQL 检验关系是否满足函数依赖 <span class="math">b → c</span></span>
+              <span class="tag hot">SQL+范式跨章考题</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Given <code>R(a, b, c)</code> (no nulls), write an SQL query to test whether the functional dependency <code>b → c</code> holds on relation <code>r</code>.</div>
+            <div class="ex-cn">中文题意：写 SQL 检查关系实例 <code>r(a, b, c)</code> 是否违反函数依赖 <code>b → c</code>。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+<pre><code><span class="cmt">-- 若查询结果非空，说明存在相同的 b 对应了多个不同的 c，即违反 b → c！</span>
+<span class="kw">SELECT</span> b <span class="kw">FROM</span> r
+<span class="kw">GROUP BY</span> b
+<span class="kw">HAVING COUNT</span>(<span class="kw">DISTINCT</span> c) &gt; 1;</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-8-17" data-id="ex-8.17">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 8.17 &amp; 8.18</span>
+              <span class="ex-title">证明 3NF 必为 2NF；举例 BCNF 但非 4NF</span>
+              <span class="tag light">Practice Exercise</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">(8.17) Show that every 3NF schema is in 2NF.<br>(8.18) Give an example of a schema R and dependencies such that R is in BCNF but not in 4NF.</div>
+            <div class="ex-cn">中文题意：(8.17) 证明任意 3NF 模式必满足 2NF；(8.18) 构造一个满足 BCNF 但不满足 4NF 的最简例子。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>(8.17) 证明思路</b>：反证/等价法——若非主属性 <span class="math">A</span> 部分依赖于候选码 <span class="math">α</span>，则存在真子集 <span class="math">β ⊂ α</span> 使 <span class="math">β → A</span>。因 <span class="math">β ⊂ α</span> 有 <span class="math">α → β</span>，且因 <span class="math">α</span> 是候选码故 <span class="math">β ↛ α</span>（<span class="math">β</span> 非超码），且 <span class="math">A</span> 是非主属性，于是 <span class="math">β → A</span> 直接违反 3NF 定义（等价于部分依赖是一种特殊的传递依赖）。因此 3NF 必为 2NF。</p>
+              <p><b>(8.18) 最简反例</b>：<code>R(A, B, C)</code>，仅有多值依赖 <b><span class="math">A ↠ B</span></b>（无非平凡 FD，故码为 <span class="math">ABC</span>，自然满足 BCNF；但 <span class="math">A ↠ B</span> 非平凡且 <span class="math">A</span> 不是超码，故不满足 4NF）。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="page-footer-nav">
+        <a class="footer-link" href="module2-query.html">← 上一模块：SQL 与关系代数</a>
+        <a class="footer-link" href="module4-storage-query.html">下一模块：存储、索引与查询优化 (Ch10–Ch13) →</a>
+      </div>
+    </main>
+  </div>
+
+  <div class="search-backdrop" id="searchBackdrop">
+    <div class="search-modal">
+      <div class="search-input-wrap">
+        <span>🔍</span>
+        <input id="searchInput" type="text" placeholder="搜索知识点、英文术语（如 BCNF / 2PL）或习题号（如 8.1）...">
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模块二：SQL 与关系代数 (Ch3–Ch6) · 数据库系统复习笔记</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="btn-icon menu-toggle" id="menuToggle">☰ 目录</button>
+      <a class="topbar-brand" href="index.html">
+        <span class="brand-badge">DB EXAM</span>
+        <span>数据库系统复习站</span>
+      </a>
+    </div>
+    <nav class="topbar-nav">
+      <a href="index.html">总览</a>
+      <a href="module1-basics.html">一·基础模型</a>
+      <a href="module2-query.html" class="active">二·SQL与代数</a>
+      <a href="module3-design.html">三·ER与范式</a>
+      <a href="module4-storage-query.html">四·索引与优化</a>
+      <a href="module5-txn-recovery.html">五·事务与恢复</a>
+      <a href="cheatsheet.html">考前速查</a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="btn-icon" id="searchOpenBtn">🔍 搜索 <span class="kbd">Ctrl K</span></button>
+      <button class="btn-icon" id="themeToggle">🌙 夜间</button>
+      <button class="btn-icon" id="printWithAns">🖨️ 打印</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-title">Chapter 3 · 基础 SQL</div>
+      <ul class="toc-list">
+        <li><a href="#ch3">Ch3 基础 SQL</a></li>
+        <li><a href="#ch3-exec-order" class="toc-sub">SQL 执行顺序与 DDL</a></li>
+        <li><a href="#ch3-null-agg" class="toc-sub">三值逻辑、聚集与分组</a></li>
+        <li><a href="#ch3-subquery" class="toc-sub">嵌套子查询与更新陷阱</a></li>
+        <li><a href="#ch3-ex" class="toc-sub">📝 Ch3 课后习题自测</a></li>
+      </ul>
+      <div class="sidebar-title">Chapter 4 · 中级 SQL</div>
+      <ul class="toc-list">
+        <li><a href="#ch4">Ch4 中级 SQL (ch4-li)</a></li>
+        <li><a href="#ch4-joins" class="toc-sub">连接与外连接全析</a></li>
+        <li><a href="#ch4-views" class="toc-sub">视图与可更新条件</a></li>
+        <li><a href="#ch4-ic-auth" class="toc-sub">完整性约束与权限角色</a></li>
+        <li><a href="#ch4-ex" class="toc-sub">📝 Ch4 课后习题自测</a></li>
+      </ul>
+      <div class="sidebar-title">Chapter 5 · 高级 SQL (教材补充)</div>
+      <ul class="toc-list">
+        <li><a href="#ch5">Ch5 高级 SQL（补充）</a></li>
+        <li><a href="#ch5-trigger" class="toc-sub">JDBC、函数与触发器</a></li>
+        <li><a href="#ch5-olap" class="toc-sub">递归查询、窗口与 OLAP</a></li>
+        <li><a href="#ch5-ex" class="toc-sub">📝 Ch5 课后习题自测</a></li>
+      </ul>
+      <div class="sidebar-title">Chapter 6 · 关系代数</div>
+      <ul class="toc-list">
+        <li><a href="#ch6">Ch6 形式化查询语言</a></li>
+        <li><a href="#ch6-basic" class="toc-sub">6 大基本运算与附加运算</a></li>
+        <li><a href="#ch6-division" class="toc-sub">关系除法 ÷ 必背推导</a></li>
+        <li><a href="#ch6-ext" class="toc-sub">扩展代数、多重集与演算</a></li>
+        <li><a href="#ch6-ex" class="toc-sub">📝 Ch6 课后习题自测</a></li>
+      </ul>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-hero">
+        <div class="eyebrow">Module 2 · SQL &amp; Formal Relational Query Languages</div>
+        <h1>模块二：SQL 与关系代数实战 (Ch3–Ch6)</h1>
+        <p>期末卷分值最重的实战编码模块：覆盖 SQL 查询编写、外连接与视图约束、教材补充的第 5 章（触发器/递归/OLAP），以及关系代数（含除法 ÷、聚集 𝒢、SQL↔关系代数互转）。</p>
+        <div class="hero-meta">
+          <span class="tag core">📘 PPT: ch3.ppt, ch4-li.ppt, ch6.ppt</span>
+          <span class="tag prof">📖 教材补充: Ch5 Advanced SQL</span>
+          <span class="tag hot">🔥 必考大题：嵌套 SQL / Outer Join / 关系代数写法</span>
+        </div>
+      </div>
+
+      <!-- ==================== CHAPTER 3 ==================== -->
+      <section class="chapter-block" id="ch3">
+        <h2>
+          <span>Chapter 3: Introduction to SQL（基础 SQL）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-3">○ 标记本章状态</button>
+        </h2>
+
+        <h3 id="ch3-exec-order">3.1 DDL 基础与 SQL 关键字逻辑执行顺序</h3>
+        <ul>
+          <li><b>常用域类型</b>：<code>char(n)</code> 定长字符串、<code>varchar(n)</code> 变长字符串、<code>int</code> / <code>smallint</code>、<code>numeric(p, d)</code>（共 <code>p</code> 位数字，其中小数点后 <code>d</code> 位，如 <code>numeric(8,2)</code>）、<code>real</code> / <code>double precision</code>。</li>
+          <li><b>表结构修改</b>：<code>drop table r</code>（删表及结构）、<code>delete from r</code>（仅删所有元组，保留表结构）、<code>alter table r add A D</code> / <code>alter table r drop A</code>。</li>
+        </ul>
+
+        <div class="callout prof">
+          <div class="callout-title">🎯 老师 PPT 重点（ch3.ppt Slide 37–38）：SQL 关键字执行顺序</div>
+          <p>写 SQL 时的书写顺序是 <code>SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY</code>，但数据库引擎的<b>逻辑执行顺序</b>为：</p>
+          <div class="formula-box">
+            <strong>① FROM</strong>（笛卡尔积/连接） → <strong>② WHERE</strong>（分组前过滤行） → <strong>③ GROUP BY</strong>（分组） → <strong>④ HAVING</strong>（分组后过滤组） → <strong>⑤ SELECT</strong>（计算投影与聚集） → <strong>⑥ DISTINCT</strong>（去重） → <strong>⑦ ORDER BY</strong>（排序）
+          </div>
+          <p>由此直接推导出两条铁律：</p>
+          <ul>
+            <li><b>WHERE 中绝对不能使用聚集函数</b>（因为此时尚未分组）；聚集条件必须写在 <code>HAVING</code> 中。</li>
+            <li><b>SELECT 列表合法性</b>：若使用了聚集函数，则 <code>SELECT</code> 中所有<b>出现在聚集函数之外的属性</b>必须全部出现在 <code>GROUP BY</code> 子句中（但 <code>GROUP BY</code> 中的属性不一定非要在 <code>SELECT</code> 中出现）。</li>
+          </ul>
+        </div>
+
+        <div class="callout pitfall">
+          <div class="callout-title">⚠️ Natural Join 隐藏陷阱 &amp; 字符串/集合细节</div>
+          <ul>
+            <li><b>Natural Join 误连同名列</b>：<code>instructor natural join teaches natural join course</code> 会强制要求 <code>instructor.dept_name = course.dept_name</code>，导致跨系授课记录丢失！应写 <code>(instructor natural join teaches) join course using (course_id)</code>。</li>
+            <li><b>重复保留规则</b>：<code>SELECT</code> 默认保留重复（等价 <code>select all</code>），需用 <code>select distinct</code> 去重；相反，集合运算 <code>union / intersect / except</code> <b>默认自动去重</b>，若要保留重复必须写 <code>union all / intersect all / except all</code>。</li>
+            <li><b>LIKE 通配符</b>：<code>%</code> 匹配任意子串（含空串），<code>_</code> 匹配任意单个字符；若匹配字面 <code>%</code> 用 <code>like '100\%' escape '\'</code>。</li>
+          </ul>
+        </div>
+
+        <h3 id="ch3-null-agg">3.2 空值与三值逻辑（Three-Valued Logic）及聚集函数</h3>
+        <div class="grid-2">
+          <div class="mini-card">
+            <h4>三值逻辑（<code>true / false / unknown</code>）</h4>
+            <ul>
+              <li>任何与 <code>null</code> 的算术运算结果都是 <code>null</code>；任何涉及 <code>null</code> 的比较（如 <code>null = null</code>, <code>5 &lt; null</code>）结果都是 <code>unknown</code>！判断空值必须用 <code>is null</code> / <code>is not null</code>。</li>
+              <li><code>AND</code>：<code>true and unknown = unknown</code>；<b><code>false and unknown = false</code></b>。</li>
+              <li><code>OR</code>：<b><code>true or unknown = true</code></b>；<code>false or unknown = unknown</code>。</li>
+              <li><code>NOT</code>：<code>not unknown = unknown</code>。</li>
+              <li><code>WHERE</code> 子句中结果为 <code>unknown</code> 的元组视为 <b>false（不输出）</b>。</li>
+            </ul>
+          </div>
+          <div class="mini-card">
+            <h4>NULL 在聚集函数中的行为</h4>
+            <ul>
+              <li><code>count(*)</code>：统计所有元组数（<b>包含全 NULL 行</b>）；对空集返回 <code>0</code>。</li>
+              <li><code>count(A)</code>, <code>sum(A)</code>, <code>avg(A)</code>, <code>min(A)</code>, <code>max(A)</code>：<b>全部忽略 NULL 值</b>。</li>
+              <li>若输入集合为空（或全为 NULL）：<code>count</code> 返回 <b>0</b>，而 <code>sum/avg/min/max</code> 返回 <b>NULL</b>！</li>
+              <li><code>GROUP BY</code> 中所有 <code>NULL</code> 值会被归入<b>同一个分组</b>。</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 id="ch3-subquery">3.3 嵌套子查询、全称量词与数据修改陷阱</h3>
+        <ul>
+          <li><b>集合成员</b>：<code>in</code> / <code>not in</code>。</li>
+          <li><b>集合比较</b>：<code>&gt; some (subquery)</code>（大于至少一个，等价大于 <code>min</code>）；<code>&gt; all (subquery)</code>（大于所有，等价大于 <code>max</code>）。注意：<code>= some</code> 等价 <code>in</code>，而 <code>&lt;&gt; all</code> 等价 <code>not in</code>（<code>&lt;&gt; some</code> <b>不等价</b> <code>not in</code>！）。</li>
+          <li><b>空关系测试 &amp; 关系除法（"所有/全部"类查询模板）</b>：
+            <pre><code><span class="cmt">-- 经典考法：找出选修了 Biology 系「所有」课程的学生</span>
+<span class="kw">SELECT</span> S.ID, S.name <span class="kw">FROM</span> student <span class="kw">AS</span> S
+<span class="kw">WHERE NOT EXISTS</span> (
+  (<span class="kw">SELECT</span> course_id <span class="kw">FROM</span> course <span class="kw">WHERE</span> dept_name = <span class="str">'Biology'</span>)
+  <span class="kw">EXCEPT</span>
+  (<span class="kw">SELECT</span> T.course_id <span class="kw">FROM</span> takes <span class="kw">AS</span> T <span class="kw">WHERE</span> S.ID = T.ID)
+);</code></pre>
+            核心逻辑：“不存在一门 Biology 系的课是该学生没选过的”（即 <span class="math">A ⊆ B ⇔ A - B = ∅</span>）。
+          </li>
+          <li><b><code>WITH</code> 子句</b>：定义局部临时视图，仅对紧随其后的单个 <code>SELECT</code> 有效。</li>
+          <li><b>条件更新与 <code>CASE</code> 陷阱</b>：若给高薪涨 3%、低薪涨 5%，必须<b>先更新高薪再更新低薪</b>（防止低薪涨完变成高薪被二次涨薪），或直接用单条 <code>CASE WHEN ... THEN ... ELSE ... END</code> 语句！</li>
+          <li><b><code>DELETE</code> 中包含子查询的语义（老师批注）</b>：如 <code>delete from instructor where salary &lt; (select avg(salary) from instructor)</code>，SQL 规定先计算子查询平均值并标记所有待删元组，最后统一删除（避免边删边变均值）。</li>
+        </ul>
+
+        <h3 id="ch3-ex">📝 Chapter 3 课后习题自测</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-3-1" data-id="ex-3.1">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 3.1</span>
+              <span class="ex-title">University 模式 7 连问（高频 SQL 模板全集）</span>
+              <span class="tag hot">必刷母题</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Write the following queries in SQL using the university schema:<br>
+            (b) Find the IDs of all students who were taught by an instructor named Einstein; make sure there are no duplicates.<br>
+            (d) Find all instructors earning the highest salary.<br>
+            (e) Find the enrollment of each section offered in Autumn 2009.<br>
+            (g) Find the sections that had the maximum enrollment in Autumn 2009.</div>
+            <div class="ex-cn">中文题意：(b) 查被 Einstein 教过的学生 ID（去重）；(d) 查工资最高的所有教师；(e) 查 2009 秋各教学班选课人数；(g) 查 2009 秋选课人数最多的教学班。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+<pre><code><span class="cmt">-- (b) 切忌 student natural join instructor（会误把学生ID=教师ID！）</span>
+<span class="kw">SELECT DISTINCT</span> student.ID
+<span class="kw">FROM</span> (student <span class="kw">JOIN</span> takes <span class="kw">USING</span>(ID))
+     <span class="kw">JOIN</span> (instructor <span class="kw">JOIN</span> teaches <span class="kw">USING</span>(ID))
+     <span class="kw">USING</span>(course_id, sec_id, semester, year)
+<span class="kw">WHERE</span> instructor.name = <span class="str">'Einstein'</span>;
+
+<span class="cmt">-- (d) 标量子查询求最大值对应元组（可处理并列第一）</span>
+<span class="kw">SELECT</span> ID, name <span class="kw">FROM</span> instructor
+<span class="kw">WHERE</span> salary = (<span class="kw">SELECT MAX</span>(salary) <span class="kw">FROM</span> instructor);
+
+<span class="cmt">-- (e) 2009秋各班选课人数（若要含0人班，用 natural left outer join 或标量子查询）</span>
+<span class="kw">SELECT</span> course_id, sec_id, <span class="kw">COUNT</span>(ID) <span class="kw">AS</span> enrollment
+<span class="kw">FROM</span> section <span class="kw">NATURAL LEFT OUTER JOIN</span> takes
+<span class="kw">WHERE</span> semester = <span class="str">'Autumn'</span> <span class="kw">AND</span> year = 2009
+<span class="kw">GROUP BY</span> course_id, sec_id;
+
+<span class="cmt">-- (g) WITH 临时视图避免重复子查询</span>
+<span class="kw">WITH</span> sec_enrollment <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> course_id, sec_id, <span class="kw">COUNT</span>(ID) <span class="kw">AS</span> enrollment
+  <span class="kw">FROM</span> section <span class="kw">NATURAL JOIN</span> takes
+  <span class="kw">WHERE</span> semester = <span class="str">'Autumn'</span> <span class="kw">AND</span> year = 2009
+  <span class="kw">GROUP BY</span> course_id, sec_id
+)
+<span class="kw">SELECT</span> course_id, sec_id <span class="kw">FROM</span> sec_enrollment
+<span class="kw">WHERE</span> enrollment = (<span class="kw">SELECT MAX</span>(enrollment) <span class="kw">FROM</span> sec_enrollment);</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-3-2" data-id="ex-3.2">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 3.2</span>
+              <span class="ex-title">加权 GPA 计算与未选课学生除零处理</span>
+              <span class="tag hot">高频考点</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Given <code>grade_points(grade, points)</code> and the university schema, write SQL to find: (a) total grade-points earned by student '12345'; (c) ID and GPA (total grade-points / total credits) of every student.</div>
+            <div class="ex-cn">中文题意：利用绩点换算表求 (a) 学号 12345 的总绩点；(c) 每位学生的 ID 及 GPA（注意未选课学生的边界处理）。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+<pre><code><span class="cmt">-- (a) 学生 12345 的总绩点</span>
+<span class="kw">SELECT SUM</span>(credits * points)
+<span class="kw">FROM</span> (takes <span class="kw">NATURAL JOIN</span> course) <span class="kw">NATURAL JOIN</span> grade_points
+<span class="kw">WHERE</span> ID = <span class="str">'12345'</span>;
+
+<span class="cmt">-- (c) 所有学生的 ID 和 GPA（用 UNION 补齐从未选课的学生，避免除以0）</span>
+(<span class="kw">SELECT</span> ID, <span class="kw">SUM</span>(credits * points) / <span class="kw">SUM</span>(credits) <span class="kw">AS</span> GPA
+ <span class="kw">FROM</span> (takes <span class="kw">NATURAL JOIN</span> course) <span class="kw">NATURAL JOIN</span> grade_points
+ <span class="kw">GROUP BY</span> ID)
+<span class="kw">UNION</span>
+(<span class="kw">SELECT</span> ID, <span class="kw">NULL AS</span> GPA
+ <span class="kw">FROM</span> student
+ <span class="kw">WHERE NOT EXISTS</span> (<span class="kw">SELECT</span> * <span class="kw">FROM</span> takes <span class="kw">WHERE</span> takes.ID = student.ID));</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-3-4" data-id="ex-3.4">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 3.4</span>
+              <span class="ex-title">数据库增删改（UPDATE / DELETE / INSERT-SELECT）</span>
+              <span class="tag light">Practice Exercise</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">(a) Increase salary of each Comp. Sci. instructor by 10%.<br>(b) Delete all courses that have never been offered (not in <code>section</code>).<br>(c) Insert every student with <code>tot_cred &gt; 100</code> as an instructor in the same dept with salary $10,000.</div>
+            <div class="ex-cn">中文题意：分别写出按比例涨薪、删除从未开课的课程、按查询结果批量插入教师的 SQL。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+<pre><code><span class="cmt">-- (a)</span>
+<span class="kw">UPDATE</span> instructor <span class="kw">SET</span> salary = salary * 1.10
+<span class="kw">WHERE</span> dept_name = <span class="str">'Comp. Sci.'</span>;
+
+<span class="cmt">-- (b)</span>
+<span class="kw">DELETE FROM</span> course
+<span class="kw">WHERE</span> course_id <span class="kw">NOT IN</span> (<span class="kw">SELECT</span> course_id <span class="kw">FROM</span> section);
+
+<span class="cmt">-- (c) 注意 INSERT INTO ... SELECT 不写 VALUES！</span>
+<span class="kw">INSERT INTO</span> instructor
+  <span class="kw">SELECT</span> ID, name, dept_name, 10000
+  <span class="kw">FROM</span> student <span class="kw">WHERE</span> tot_cred &gt; 100;</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CHAPTER 4 ==================== -->
+      <section class="chapter-block" id="ch4">
+        <h2>
+          <span>Chapter 4: Intermediate SQL（中级 SQL · 对应 ch4-li.ppt）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-4">○ 标记本章状态</button>
+        </h2>
+
+        <h3 id="ch4-joins">4.1 连接类型与连接条件（Joined Relations）</h3>
+        <div class="diagram-box">
+          <svg viewBox="0 0 740 155" width="740" height="155" xmlns="http://www.w3.org/2000/svg">
+            <!-- Inner Join -->
+            <g transform="translate(20,10)">
+              <circle cx="52" cy="58" r="38" fill="#e2e8f0" fill-opacity="0.45" stroke="#475569" stroke-width="1.6"/>
+              <circle cx="96" cy="58" r="38" fill="#e2e8f0" fill-opacity="0.45" stroke="#475569" stroke-width="1.6"/>
+              <path d="M74,26 A38,38 0 0,1 74,90 A38,38 0 0,1 74,26 Z" fill="#2563eb" fill-opacity="0.72"/>
+              <text x="74" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">INNER JOIN</text>
+              <text x="74" y="138" text-anchor="middle" font-size="11" fill="#64748b">仅保留匹配行</text>
+            </g>
+            <!-- Left Outer Join -->
+            <g transform="translate(200,10)">
+              <circle cx="52" cy="58" r="38" fill="#2563eb" fill-opacity="0.65" stroke="#1d4ed8" stroke-width="1.6"/>
+              <circle cx="96" cy="58" r="38" fill="#e2e8f0" fill-opacity="0.35" stroke="#475569" stroke-width="1.6"/>
+              <text x="74" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">LEFT OUTER JOIN</text>
+              <text x="74" y="138" text-anchor="middle" font-size="11" fill="#64748b">保留左表，右缺补NULL</text>
+            </g>
+            <!-- Right Outer Join -->
+            <g transform="translate(385,10)">
+              <circle cx="52" cy="58" r="38" fill="#e2e8f0" fill-opacity="0.35" stroke="#475569" stroke-width="1.6"/>
+              <circle cx="96" cy="58" r="38" fill="#7c3aed" fill-opacity="0.62" stroke="#6d28d9" stroke-width="1.6"/>
+              <text x="74" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">RIGHT OUTER JOIN</text>
+              <text x="74" y="138" text-anchor="middle" font-size="11" fill="#64748b">保留右表，左缺补NULL</text>
+            </g>
+            <!-- Full Outer Join -->
+            <g transform="translate(570,10)">
+              <circle cx="52" cy="58" r="38" fill="#0d9488" fill-opacity="0.58" stroke="#0f766e" stroke-width="1.6"/>
+              <circle cx="96" cy="58" r="38" fill="#0d9488" fill-opacity="0.58" stroke="#0f766e" stroke-width="1.6"/>
+              <text x="74" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">FULL OUTER JOIN</text>
+              <text x="74" y="138" text-anchor="middle" font-size="11" fill="#64748b">两侧均保留，缺补NULL</text>
+            </g>
+          </svg>
+          <div class="diagram-caption">图 4.1 SQL 四种连接类型语义对比（外连接不丢失未匹配元组，但左外连接不满足结合律！）</div>
+        </div>
+
+        <div class="callout prof">
+          <div class="callout-title">🎯 老师 PPT 批注（ch4-li.ppt）：<code>NATURAL</code> vs <code>USING</code> vs <code>ON</code></div>
+          <ul>
+            <li><b><code>NATURAL</code></b>：自动匹配所有同名属性，结果中<b>合并同名列</b>（只保留一列）。</li>
+            <li><b><code>USING (A1, A2)</code></b>：只按指定的同名属性匹配，结果中<b>合并指定的列</b>（推荐！避免误连其他同名列）。</li>
+            <li><b><code>ON (predicate)</code></b>：允许任意连接谓词，但结果中<b>不合并同名列</b>（例如两表各有 3 列，用 <code>on</code> 连完是 6 列而非 5 列！）。</li>
+            <li><b>ON vs WHERE 过滤时机差异</b>（外连接高频坑！）：把筛选条件写在 <code>ON</code> 中是在连接匹配时判断（未匹配左表行依然会被保留并补 NULL）；写在 <code>WHERE</code> 中是在外连接完成<b>之后</b>过滤（会把补出来的 NULL 行直接过滤掉，退化成内连接！）。</li>
+          </ul>
+        </div>
+
+        <h3 id="ch4-views">4.2 视图（Views）、视图展开与可更新视图</h3>
+        <ul>
+          <li><b>定义</b>：<code>create view v as &lt;query expression&gt;</code>。普通视图是“虚关系”，只保存定义，每次查询时通过<b>视图展开 (<span class="en">View Expansion</span>)</b> 替换为其定义表达式（注意不能出现递归死循环）。</li>
+          <li><b>物化视图 (<span class="en">Materialized Views</span>)</b>：将视图结果实际存储在磁盘中；基表更新时需触发<b>物化视图维护 (<span class="en">View Maintenance</span>)</b>（立即或定期刷新）。</li>
+        </ul>
+        <div class="callout exam">
+          <div class="callout-title">🔥 必背：可更新视图（Updatable Views）的 4 个标准 SQL 条件</div>
+          <p>大多数 SQL 实现仅允许对<b>简单视图</b>执行 <code>insert / update / delete</code>，需同时满足：</p>
+          <ol>
+            <li><code>FROM</code> 子句中<b>只包含一个数据库关系</b>（不能是连接结果）；</li>
+            <li><code>SELECT</code> 子句只包含属性名，<b>不含表达式、聚集函数或 <code>DISTINCT</code></b>；</li>
+            <li>未出现在 <code>SELECT</code> 中的基表属性<b>必须允许为 <code>NULL</code></b>（或有默认值）；</li>
+            <li>查询中<b>不含 <code>GROUP BY</code> 或 <code>HAVING</code> 子句</b>。</li>
+          </ol>
+        </div>
+
+        <h3 id="ch4-ic-auth">4.3 完整性约束（Integrity Constraints）与权限管理（Authorization）</h3>
+        <div class="grid-2">
+          <div class="mini-card">
+            <h4>完整性约束</h4>
+            <ul>
+              <li>单关系约束：<code>not null</code>, <code>primary key</code>, <code>unique(A1..Am)</code>（允许 null）, <code>check(P)</code>（注意 SQL <code>check</code> 谓词允许为 <code>true</code> 或 <code>unknown</code>，仅在 <code>false</code> 时报错！）。</li>
+              <li><b>参照完整性级联动作</b>：
+                <ul>
+                  <li><code>on delete cascade</code> / <code>on update cascade</code>：父表删/改，子表同步级联删/改。</li>
+                  <li><code>on delete set null</code> / <code>set default</code>：父表删，子表外码置空/置默认。</li>
+                </ul>
+              </li>
+              <li><b>断言 (<span class="en">Assertion</span>)</b>：跨多表约束 <code>create assertion &lt;name&gt; check (&lt;predicate&gt;)</code>（多数商用库未直接实现，改用触发器）。</li>
+              <li><b>自定义域 vs 类型</b>：<code>create domain</code> 可带 <code>not null / check</code> 约束，且不是强类型；<code>create type</code> 是强类型，不能隐式互赋。</li>
+            </ul>
+          </div>
+          <div class="mini-card">
+            <h4>权限与角色（Authorization &amp; Roles）</h4>
+            <ul>
+              <li>权限类型：<code>select</code>, <code>insert</code>, <code>update</code>, <code>delete</code>, <code>references</code>（创建外码引用权限）, <code>all privileges</code>。</li>
+              <li>授权语句：<code>grant &lt;priv&gt; on &lt;rel&gt; to &lt;user/role&gt; [with grant option];</code></li>
+              <li>撤销语句：<code>revoke &lt;priv&gt; on &lt;rel&gt; from &lt;user&gt; [cascade | restrict];</code>（默认 <code>cascade</code> 会连带撤销被该用户转授的权限，若某用户有另一条独立授权路径则保留！）。</li>
+              <li><b>角色 (<span class="en">Roles</span>) 课堂批注</b>：角色类似“职位”（<code>create role instructor; grant ... to instructor; grant instructor to Amit;</code>），人员离职时只需撤销人与角色的绑定，避免“一人走带走全团队”的级联撤权灾难！</li>
+              <li><b>视图授权</b>：授予某人视图权限<b>不等于</b>授予其底层基表权限（实现列/行级安全隔离）。</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 id="ch4-ex">📝 Chapter 4 课后习题自测</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-4-1" data-id="ex-4.1">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 4.1</span>
+              <span class="ex-title">外连接统计（避开 count(*) 大坑！）</span>
+              <span class="tag hot">必刷高频</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">(a) Display all instructors (ID, name) and the number of sections taught (0 if none), using outer join without scalar subqueries.<br>(b) Same query using a scalar subquery, without outer join.<br>(d) Display all departments with total number of instructors (0 if none), without scalar subqueries.</div>
+            <div class="ex-cn">中文题意：(a) 用外连接统计每位教师授课班数（没教课显示 0）；(b) 改用标量子查询；(d) 用外连接统计各系教师人数（0 人系也要显示）。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+<pre><code><span class="cmt">-- (a) 千万不能写 count(*)！因为未授课教师补NULL后仍有1行，count(*)会错算成1！</span>
+<span class="kw">SELECT</span> ID, name, <span class="kw">COUNT</span>(sec_id) <span class="kw">AS</span> num_sections
+<span class="kw">FROM</span> instructor <span class="kw">NATURAL LEFT OUTER JOIN</span> teaches
+<span class="kw">GROUP BY</span> ID, name;
+
+<span class="cmt">-- (b) 标量子查询版本（空集上 count(*) 返回 0，安全！）</span>
+<span class="kw">SELECT</span> ID, name,
+  (<span class="kw">SELECT COUNT</span>(*) <span class="kw">FROM</span> teaches T <span class="kw">WHERE</span> T.ID = I.ID) <span class="kw">AS</span> num_sections
+<span class="kw">FROM</span> instructor I;
+
+<span class="cmt">-- (d) 统计各系教师数，count(ID) 忽略右表补出的 NULL</span>
+<span class="kw">SELECT</span> dept_name, <span class="kw">COUNT</span>(ID)
+<span class="kw">FROM</span> department <span class="kw">NATURAL LEFT OUTER JOIN</span> instructor
+<span class="kw">GROUP BY</span> dept_name;</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-4-2" data-id="ex-4.2">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 4.2</span>
+              <span class="ex-title">不用外连接改写 Left / Full Outer Join</span>
+              <span class="tag hot">高频证明/改写</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Rewrite without using outer join:<br>(a) <code>select * from student natural left outer join takes</code><br>(b) <code>select * from student natural full outer join takes</code></div>
+            <div class="ex-cn">中文题意：只用普通自然连接、<code>UNION</code> 和 <code>NOT EXISTS</code> 等价改写左外连接与全外连接。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+<pre><code><span class="cmt">-- (a) Left Outer Join = 内连接 UNION 左表未匹配元组补NULL</span>
+(<span class="kw">SELECT</span> * <span class="kw">FROM</span> student <span class="kw">NATURAL JOIN</span> takes)
+<span class="kw">UNION</span>
+(<span class="kw">SELECT</span> ID, name, dept_name, tot_cred, <span class="kw">NULL</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>
+ <span class="kw">FROM</span> student S
+ <span class="kw">WHERE NOT EXISTS</span> (<span class="kw">SELECT</span> * <span class="kw">FROM</span> takes T <span class="kw">WHERE</span> T.ID = S.ID));
+
+<span class="cmt">-- (b) Full Outer Join = 上述结果再 UNION 右表未匹配元组补NULL</span>
+... <span class="kw">UNION</span>
+(<span class="kw">SELECT</span> ID, <span class="kw">NULL</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>, course_id, sec_id, semester, year, grade
+ <span class="kw">FROM</span> takes T
+ <span class="kw">WHERE NOT EXISTS</span> (<span class="kw">SELECT</span> * <span class="kw">FROM</span> student S <span class="kw">WHERE</span> S.ID = T.ID));</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-4-3" data-id="ex-4.3">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 4.3</span>
+              <span class="ex-title">左外连接不满足结合律反例构造</span>
+              <span class="tag light">Practice Exercise</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Given <code>r(A,B)</code>, <code>s(B,C)</code>, <code>t(B,D)</code> (all not null). Compare <code>r ⟕ (s ⟕ t)</code> vs <code>(r ⟕ s) ⟕ t</code>. Give an instance where the second has C=NULL and D≠NULL, and explain why the first cannot.</div>
+            <div class="ex-cn">中文题意：构造实例使 <code>(r ⟕ s) ⟕ t</code> 产生 C 为空但 D 非空的结果，并证明 <code>r ⟕ (s ⟕ t)</code> 不可能出现这种情况。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>(a) 反例实例</b>：设 <code>r = {(a, b)}</code>, <code>s = {(b1, c1)}</code>, <code>t = {(b, d)}</code>。</p>
+              <ul>
+                <li>在 <code>(r ⟕ s) ⟕ t</code> 中：先算 <code>r ⟕ s = {(a, b, NULL)}</code>；再与 <code>t</code> 按 <code>B=b</code> 匹配，得到 <b><code>(a, b, NULL, d)</code></b>（C 为 NULL，D 非空！）。</li>
+              </ul>
+              <p><b>(b) 证明第一个式子不可能</b>：在 <code>s ⟕ t</code> 中所有属性 C 均来自 <code>s</code> 且声明为 <code>not null</code>，因此 <code>s ⟕ t</code> 中不存在 C=NULL 的行；再与 <code>r</code> 做左外连接时，仅当 <code>r</code> 的某行在 <code>s ⟕ t</code> 中找不到匹配的 B 时才会补 NULL，但此时会<b>同时把 C 和 D 都补成 NULL</b>，绝不可能 C 为空而 D 非空。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CHAPTER 5 (TEXTBOOK SUPPLEMENT) ==================== -->
+      <section class="chapter-block" id="ch5">
+        <h2>
+          <span>Chapter 5: Advanced SQL（高级 SQL · 结合第六版教材补充）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-5">○ 标记本章状态</button>
+        </h2>
+
+        <div class="callout prof">
+          <div class="callout-title">📖 教材补充说明</div>
+          <p>课程文件夹未包含 Ch5 PPT，以下依据《数据库系统概念（第六版）》第 5 章（P184–P243）提炼出英文期末卷最常考的 4 块核心知识：<b>JDBC/SQL注入、函数与存储过程、触发器 (Triggers)、递归查询与 OLAP (Rank / Rollup / Cube)</b>。</p>
+        </div>
+
+        <h3 id="ch5-trigger">5.1 JDBC / Embedded SQL、存储函数与触发器（Triggers）</h3>
+        <ul>
+          <li><b>从编程语言访问 SQL</b>：
+            <ul>
+              <li><b>JDBC (Java) / ODBC (C/C++)</b>：动态 SQL API，通过 <code>Connection → Statement / PreparedStatement → ResultSet</code> 执行。</li>
+              <li><b>SQL 注入 (<span class="en">SQL Injection</span>)</b>：直接拼接字符串构造 SQL 会被恶意输入（如 <code>' or '1'='1</code>）篡改逻辑；<b>防御方法</b>是使用 <b><code>PreparedStatement</code>（预编译参数化查询 <code>?</code>）</b>，自动转义引号。</li>
+              <li><b>Embedded SQL</b>：在宿主语言中嵌入 <code>EXEC SQL ... END_EXEC</code>，需专用预处理器，通过<b>游标 (<span class="en">Cursor</span>: <code>declare / open / fetch / close</code>)</b> 逐行遍历结果集。</li>
+            </ul>
+          </li>
+          <li><b>SQL 函数与存储过程 (<span class="en">Functions &amp; Procedures</span>)</b>：
+            <ul>
+              <li><code>create function dept_count(dept_name varchar(20)) returns integer begin ... end</code>（可返回标量或表 <code>returns table(...)</code>）。</li>
+              <li><code>create procedure ... (in ..., out ...)</code> 通过 <code>call</code> 调用，支持 <code>if/then/else</code>, <code>while</code>, <code>repeat</code> 控制流。</li>
+            </ul>
+          </li>
+          <li><b>触发器 (<span class="en">Triggers</span>) — ECA 模型（Event + Condition + Action）</b>：
+            <pre><code><span class="kw">CREATE TRIGGER</span> timeslot_check1 <span class="kw">AFTER INSERT ON</span> section
+<span class="kw">REFERENCING NEW ROW AS</span> nrow
+<span class="kw">FOR EACH ROW</span>
+<span class="kw">WHEN</span> (nrow.time_slot_id <span class="kw">NOT IN</span> (<span class="kw">SELECT</span> time_slot_id <span class="kw">FROM</span> time_slot))
+<span class="kw">BEGIN</span>
+  <span class="kw">ROLLBACK</span>
+<span class="kw">END</span>;</code></pre>
+            <ul>
+              <li><b>触发时机</b>：<code>before</code> / <code>after</code>；<b>事件</b>：<code>insert</code> / <code>delete</code> / <code>update [of attr]</code>。</li>
+              <li><b>粒度</b>：<code>for each row</code>（行级，用 <code>referencing old/new row as ...</code>）vs <code>for each statement</code>（语句级，用 <code>referencing old/new table as ...</code>）。</li>
+              <li><b>何时不用触发器</b>：维护物化视图/主从复制优先用数据库内置机制；防止级联触发导致无限递归（DBMS 通常限制触发器最大嵌套深度）。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h3 id="ch5-olap">5.2 递归查询（Recursive Queries）、排名窗口与 OLAP</h3>
+        <ul>
+          <li><b>递归查询 (<span class="en">With Recursive</span>)</b>：用于图/树结构的传递闭包（如求课程所有直接与间接先修课），由<b>基础查询 (Base Query)</b> <code>UNION</code> <b>递归查询 (Recursive Query)</b> 组成（要求单调性，不能在递归中用 <code>not exists</code>/聚合）：
+<pre><code><span class="kw">WITH RECURSIVE</span> rec_prereq(course_id, prereq_id) <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> course_id, prereq_id <span class="kw">FROM</span> prereq
+  <span class="kw">UNION</span>
+  <span class="kw">SELECT</span> rec_prereq.course_id, prereq.prereq_id
+  <span class="kw">FROM</span> rec_prereq, prereq
+  <span class="kw">WHERE</span> rec_prereq.prereq_id = prereq.course_id
+)
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> rec_prereq;</code></pre>
+          </li>
+          <li><b>高级聚集与窗口函数 (<span class="en">Ranking &amp; Windowing</span>)</b>：
+            <ul>
+              <li><code>rank() over (order by GPA desc)</code>：并列跳号（1, 2, 2, 4）；<code>dense_rank()</code>：并列不跳号（1, 2, 2, 3）。</li>
+              <li>按组内排名：<code>rank() over (partition by dept_name order by GPA desc)</code>。</li>
+              <li>滑动窗口：<code>avg(val) over (order by date rows between 2 preceding and current row)</code>。</li>
+            </ul>
+          </li>
+          <li><b>OLAP 分组扩展（<code>CUBE</code> vs <code>ROLLUP</code>）</b>：
+            <ul>
+              <li><code>group by cube(a, b, c)</code>：生成 <span class="math">2<sup>3</sup> = 8</span> 种所有子集组合：<code>(a,b,c), (a,b), (a,c), (b,c), (a), (b), (c), ()</code>。</li>
+              <li><code>group by rollup(a, b, c)</code>：仅生成 <span class="math">3 + 1 = 4</span> 种层次前缀：<code>(a,b,c), (a,b), (a), ()</code>。</li>
+              <li><code>grouping sets((a,b), (b,c))</code>：显式列出所需分组组合。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h3 id="ch5-ex">📝 Chapter 5 课后习题自测</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-5-8" data-id="ex-5.8">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 5.8</span>
+              <span class="ex-title">编写触发器清理无账户客户</span>
+              <span class="tag light">Practice Exercise</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">On delete of an account, for each owner of the account, check if the owner has any remaining accounts, and if not, delete her from the <code>depositor(customer_name, account_number)</code> relation.</div>
+            <div class="ex-cn">中文题意：写一个触发器，当删除 <code>account</code> 表中某账户时，若其户主不再拥有任何其余账户，则将其从 <code>depositor</code> 表中删除。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+<pre><code><span class="kw">CREATE TRIGGER</span> check_delete_trigger <span class="kw">AFTER DELETE ON</span> account
+<span class="kw">REFERENCING OLD ROW AS</span> orow
+<span class="kw">FOR EACH ROW</span>
+<span class="kw">DELETE FROM</span> depositor
+<span class="kw">WHERE</span> depositor.customer_name <span class="kw">NOT IN</span> (
+  <span class="kw">SELECT</span> customer_name <span class="kw">FROM</span> depositor
+  <span class="kw">WHERE</span> account_number &lt;&gt; orow.account_number
+);</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-5-9" data-id="ex-5.9">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 5.9</span>
+              <span class="ex-title">用 ROLLUP 表示 CUBE</span>
+              <span class="tag light">Practice Exercise</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Show how to express <code>group by cube(a, b, c, d)</code> using <code>rollup</code>; your answer should have only one <code>group by</code> clause.</div>
+            <div class="ex-cn">中文题意：只用一个 <code>group by</code> 子句，用 <code>rollup</code> 等价表示 <code>cube(a, b, c, d)</code>。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <pre><code><span class="kw">GROUP BY ROLLUP</span>(a), <span class="kw">ROLLUP</span>(b), <span class="kw">ROLLUP</span>(c), <span class="kw">ROLLUP</span>(d)</code></pre>
+              <p><b>原理</b>：每个 <code>rollup(x)</code> 产生 <code>{(x), ()}</code> 两种选择，四个做笛卡尔组合正好生成全部 <span class="math">2<sup>4</sup> = 16</span> 种子集，等价于 <code>cube(a, b, c, d)</code>。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-5-10" data-id="ex-5.10">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 5.10</span>
+              <span class="ex-title">使用 RANK() 窗口函数求总分前 n 名</span>
+              <span class="tag light">Practice Exercise</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Given <code>S(student, subject, marks)</code>, write a query to find the top <em>n</em> students by total marks, by using ranking.</div>
+            <div class="ex-cn">中文题意：利用排名函数查询总分排名前 <em>n</em> 的学生。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+<pre><code><span class="kw">WITH</span> totals <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> student, <span class="kw">SUM</span>(marks) <span class="kw">AS</span> total
+  <span class="kw">FROM</span> S <span class="kw">GROUP BY</span> student
+),
+ranked <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> student, total, <span class="kw">RANK</span>() <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> total <span class="kw">DESC</span>) <span class="kw">AS</span> trank
+  <span class="kw">FROM</span> totals
+)
+<span class="kw">SELECT</span> student, total, trank <span class="kw">FROM</span> ranked <span class="kw">WHERE</span> trank &lt;= n;</code></pre>
+              <p>注：教材解答简写把 <code>trank &lt;= n</code> 放进 <code>having</code>，实际标准 SQL 推荐用外层 <code>WHERE</code> 或 <code>WITH</code> 过滤窗口函数结果。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CHAPTER 6 ==================== -->
+      <section class="chapter-block" id="ch6">
+        <h2>
+          <span>Chapter 6: Formal Relational Query Languages（关系代数）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-6">○ 标记本章状态</button>
+        </h2>
+
+        <h3 id="ch6-basic">6.1 关系代数运算符全家桶（6 个基本 + 5 个附加）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>分类</th><th>运算名称 (EN)</th><th>符号</th><th>含义 / 用基本运算等价表达</th></tr>
+            </thead>
+            <tbody>
+              <tr><td rowspan="6"><b>6 个基本运算</b></td><td>选择 <span class="en">Select</span></td><td><code>σ<sub>p</sub>(r)</code></td><td>筛选满足谓词 <span class="math">p</span> 的行（谓词内用逻辑尖符号 <span class="math">∧, ∨, ¬</span>）</td></tr>
+              <tr><td>投影 <span class="en">Project</span></td><td><code>Π<sub>A1,A2</sub>(r)</code></td><td>选取指定列，<b>纯关系代数自动去重</b></td></tr>
+              <tr><td>并 <span class="en">Union</span></td><td><code>r ∪ s</code></td><td>要求同元数（same arity）且对应列域相容</td></tr>
+              <tr><td>差 <span class="en">Set Difference</span></td><td><code>r − s</code></td><td>在 <span class="math">r</span> 中但不在 <span class="math">s</span> 中的元组（要求同元数且域相容）</td></tr>
+              <tr><td>笛卡尔积 <span class="en">Cartesian Product</span></td><td><code>r × s</code></td><td><span class="math">r</span> 每行与 <span class="math">s</span> 每行两两拼接（若有同名属性需先用 <span class="math">ρ</span> 重命名）</td></tr>
+              <tr><td>更名 <span class="en">Rename</span></td><td><code>ρ<sub>x</sub>(E)</code> 或 <code>ρ<sub>x(A1..An)</sub>(E)</code></td><td>将结果关系更名为 <span class="math">x</span>（及属性更名为 <span class="math">A<sub>1</sub> … A<sub>n</sub></span>），自连接必用！</td></tr>
+              <tr><td rowspan="5"><b>附加运算</b>（不增加表达力，简化书写）</td><td>交 <span class="en">Intersection</span></td><td><code>r ∩ s</code></td><td><span class="math">r ∩ s = r - (r - s)</span></td></tr>
+              <tr><td>自然连接 <span class="en">Natural Join</span></td><td><code>r ⋈ s</code></td><td><span class="math">Π<sub>R ∪ S</sub>(σ<sub>r.A<sub>1</sub>=s.A<sub>1</sub> ∧ …</sub>(r × s))</span></td></tr>
+              <tr><td>θ-连接 <span class="en">Theta Join</span></td><td><code>r ⋈<sub>θ</sub> s</code></td><td><span class="math">σ<sub>θ</sub>(r × s)</span></td></tr>
+              <tr><td>赋值 <span class="en">Assignment</span></td><td><code>temp ← E</code></td><td>把中间表达式赋给临时变量，分步书写复杂查询</td></tr>
+              <tr><td><b>除法 <span class="en">Division</span></b></td><td><code>r ÷ s</code></td><td>见下方 6.2 必背公式！</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ch6-division">6.2 关系除法（Division `r ÷ s`）必背定义与基本运算推导</h3>
+        <div class="callout algo">
+          <div class="callout-title">📐 考试必背：关系除法 `r(R) ÷ s(S)`（其中 <span class="math">S ⊆ R</span>）</div>
+          <p><b>直观语义</b>（对应“找出选修了<b>所有</b> CS 课程的学生”等全称量词查询）：</p>
+          <ul>
+            <li>结果模式为 <span class="math">R - S</span>。</li>
+            <li>元组 <span class="math">t ∈ r ÷ s ⇔ t ∈ Π<sub>R-S</sub>(r)</span>，且对于 <span class="math">s</span> 中的<b>每一个</b>元组 <span class="math">t<sub>s</sub></span>，拼出来的 <span class="math">(t, t<sub>s</sub>)</span> 都存在于 <span class="math">r</span> 中！</li>
+          </ul>
+          <p><b>用基本关系代数表达除法（高频证明/大题！）</b>：</p>
+          <div class="formula-box">
+            r ÷ s = Π<sub>R−S</sub>(r) − Π<sub>R−S</sub>( (Π<sub>R−S</sub>(r) × s) − Π<sub>R−S, S</sub>(r) )
+          </div>
+          <p><b>三步理解记忆法</b>：</p>
+          <ol>
+            <li><span class="math">Π<sub>R-S</sub>(r) × s</span>：构造“理想全配对表”（每个候选主体都配上 <span class="math">s</span> 里的所有项）。</li>
+            <li>减去原表 <span class="math">r</span>：剩下的是<b>“缺项”</b>（谁缺了哪门课）。</li>
+            <li>投影出缺项的主体，再用全部候选主体 <span class="math">Π<sub>R-S</sub>(r)</span> 减去这些“有缺项的主体”，剩下的就是<b>全满足的完美主体</b>！</li>
+          </ol>
+        </div>
+
+        <h3 id="ch6-ext">6.3 扩展关系代数、多重集代数与 SQL 对应</h3>
+        <ul>
+          <li><b>广义投影 (<span class="en">Generalized Projection</span>)</b>：<span class="math">Π<sub>F<sub>1</sub>, F<sub>2</sub>, …, F<sub>n</sub></sub>(E)</span>，允许在投影列表中使用算术/字符串表达式（如 `salary / 12`）。</li>
+          <li><b>聚集运算 (<span class="en">Aggregation</span>)</b>：<code><sub>G1, G2</sub> 𝒢 <sub>F1(A1) as B1, ...</sub> (E)</code>（课堂注：<b>𝒢 左侧是 <code>GROUP BY</code> 属性，右侧是聚集函数</b>，如 <code><sub>dept_name</sub>𝒢<sub>avg(salary) as avg_sal</sub>(instructor)</code>）。</li>
+          <li><b>外连接 (<span class="en">Outer Join</span>)</b>：左外连接 <code>r ⟕ s</code>、右外连接 <code>r ⟖ s</code>、全外连接 <code>r ⟗ s</code>。</li>
+          <li><b>多重集关系代数 (<span class="en">Multiset RA</span>)</b>：SQL 默认保留重复，对应多重集语义：
+            <ul>
+              <li>若元组 <span class="math">t</span> 在 <span class="math">r</span> 出现 <span class="math">c<sub>1</sub></span> 次、在 <span class="math">s</span> 出现 <span class="math">c<sub>2</sub></span> 次：<code>r ∪<sub>all</sub> s</code> 出现 <span class="math">c<sub>1</sub> + c<sub>2</sub></span> 次；<code>r ∩<sub>all</sub> s</code> 出现 <span class="math">min(c<sub>1</sub>, c<sub>2</sub>)</span> 次；<code>r −<sub>all</sub> s</code> 出现 <span class="math">max(0, c<sub>1</sub> - c<sub>2</sub>)</span> 次。</li>
+            </ul>
+          </li>
+          <li><b>元组/域关系演算（TRC/DRC 了解补充）</b>：非过程式形式化语言，如 TRC <span class="math">{t \mid t ∈ instructor ∧ t[salary] &gt; 80000}</span>；表达式必须满足<b>安全性 (<span class="en">Safety</span>)</b>，即结果中的所有值必须来源于表达式域 <span class="math">dom(P)</span>（有限结果）。</li>
+        </ul>
+
+        <h3 id="ch6-ex">📝 Chapter 6 课后习题自测</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-6-1" data-id="ex-6.1">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 6.1</span>
+              <span class="ex-title">University 模式关系代数核心写法</span>
+              <span class="tag hot">必刷母题</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Write in relational algebra:<br>
+            (a) Titles of Comp. Sci. courses with 3 credits.<br>
+            (d) All instructors earning the highest salary.<br>
+            (e) Enrollment of each section offered in Autumn 2009.<br>
+            (g) Sections that had the maximum enrollment in Autumn 2009.</div>
+            <div class="ex-cn">中文题意：用关系代数写出 (a) CS系3学分课程名；(d) 最高薪教师；(e) 2009秋各班选课人数；(g) 2009秋人数最多的教学班。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <div class="formula-box">
+                (a) Π<sub>title</sub>( σ<sub>dept_name='Comp. Sci.' ∧ credits=3</sub>(course) )<br><br>
+                (d) instructor ⋈ ( 𝒢<sub>max(salary) as salary</sub>(instructor) )<br>
+                <span style="font-size:13px;color:var(--text-muted);">（不用聚集函数也可用基本代数：Π<sub>salary</sub>(instructor) − Π<sub>instructor.salary</sub>(σ<sub>instructor.salary &lt; d.salary</sub>(instructor × ρ<sub>d</sub>(instructor))) 求出最高薪再连接！）</span><br><br>
+                (e) t<sub>1</sub> ← <sub>course_id, sec_id</sub>𝒢<sub>count(ID) as enrollment</sub>( σ<sub>year=2009 ∧ semester='Autumn'</sub>(takes) )<br><br>
+                (g) t<sub>2</sub> ← 𝒢<sub>max(enrollment) as enrollment</sub>(t<sub>1</sub>); &nbsp;&nbsp; result = Π<sub>course_id, sec_id</sub>(t<sub>1</sub> ⋈ t<sub>2</sub>)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-6-2" data-id="ex-6.2">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 6.2</span>
+              <span class="ex-title">不用聚集函数写“大于某公司所有员工工资”</span>
+              <span class="tag hot">高频压轴技巧</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Given <code>employee(person_name, street, city)</code>, <code>works(person_name, company_name, salary)</code>, <code>manages(person_name, manager_name)</code>:<br>
+            (b) Find names of all employees who do not work for "First Bank Corporation".<br>
+            (c) Find names of all employees who earn more than <em>every</em> employee of "Small Bank Corporation".</div>
+            <div class="ex-cn">中文题意：(b) 查不在 First Bank 工作的员工（考虑可能无业人员）；(c) 用基本关系代数查工资高于 Small Bank <b>所有</b>员工的人。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <div class="formula-box">
+                (b) Π<sub>person_name</sub>(employee) − Π<sub>person_name</sub>( σ<sub>company_name='First Bank Corporation'</sub>(works) )<br><br>
+                (c) Π<sub>person_name</sub>(works) − Π<sub>works.person_name</sub>( works ⋈<sub>(works.salary ≤ w2.salary ∧ w2.company_name='Small Bank Corporation')</sub> ρ<sub>w2</sub>(works) )
+              </div>
+              <p><b>核心技巧（全集减反例法）</b>：基本关系代数里没有 <code>ALL</code>，要表达“大于全部”，就先找出“存在一个 Small Bank 员工工资 ≥ 他”的<b>反例集合</b>，再用全集减去反例！</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-6-4" data-id="ex-6.4">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 6.4</span>
+              <span class="ex-title">用除法 ÷ 与不用除法写出“选修全部 CS 课程的学生”</span>
+              <span class="tag hot">必考大题</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">(a) Write a relational algebra expression using division (÷) to find IDs of all students who have taken all Comp. Sci. courses.<br>(b) Rewrite the above query using only basic relational algebra operations (without ÷).</div>
+            <div class="ex-cn">中文题意：(a) 用关系除法写；(b) 不用除法、仅用基本运算等价写出。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <div class="formula-box">
+                r ← Π<sub>ID, course_id</sub>(takes)<br>
+                s ← Π<sub>course_id</sub>( σ<sub>dept_name='Comp. Sci.'</sub>(course) )<br><br>
+                <strong>(a) 用除法：</strong> r ÷ s<br><br>
+                <strong>(b) 基本运算：</strong> Π<sub>ID</sub>(r) − Π<sub>ID</sub>( (Π<sub>ID</sub>(r) × s) − r )
+              </div>
+              <p>⚠️ <b>易错点</b>：做除法前必须先把 <code>takes</code> 投影到只剩 <code>(ID, course_id)</code>！如果带着 <code>sec_id, semester, year, grade</code> 直接除，结果模式 <span class="math">R-S</span> 含多余属性，会导致同一学生分不同学期修完课而无法匹配！</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="page-footer-nav">
+        <a class="footer-link" href="module1-basics.html">← 上一模块：基础概念与关系模型</a>
+        <a class="footer-link" href="module3-design.html">下一模块：E-R 图与关系规范化 (Ch7–Ch8) →</a>
+      </div>
+    </main>
+  </div>
+
+  <div class="search-backdrop" id="searchBackdrop">
+    <div class="search-modal">
+      <div class="search-input-wrap">
+        <span>🔍</span>
+        <input id="searchInput" type="text" placeholder="搜索知识点、英文术语（如 BCNF / 2PL）或习题号（如 8.1）...">
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

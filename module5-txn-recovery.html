@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模块五：事务、并发控制与故障恢复 (Ch14–Ch16) · 数据库系统复习笔记</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="btn-icon menu-toggle" id="menuToggle">☰ 目录</button>
+      <a class="topbar-brand" href="index.html">
+        <span class="brand-badge">DB EXAM</span>
+        <span>数据库系统复习站</span>
+      </a>
+    </div>
+    <nav class="topbar-nav">
+      <a href="index.html">总览</a>
+      <a href="module1-basics.html">一·基础模型</a>
+      <a href="module2-query.html">二·SQL与代数</a>
+      <a href="module3-design.html">三·ER与范式</a>
+      <a href="module4-storage-query.html">四·索引与优化</a>
+      <a href="module5-txn-recovery.html" class="active">五·事务与恢复</a>
+      <a href="cheatsheet.html">考前速查</a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="btn-icon" id="searchOpenBtn">🔍 搜索 <span class="kbd">Ctrl K</span></button>
+      <button class="btn-icon" id="themeToggle">🌙 夜间</button>
+      <button class="btn-icon" id="printWithAns">🖨️ 打印</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-title">Chapter 14 · 事务</div>
+      <ul class="toc-list">
+        <li><a href="#ch14">Ch14 事务与可串行化</a></li>
+        <li><a href="#ch14-acid" class="toc-sub">ACID 与事务状态转换</a></li>
+        <li><a href="#ch14-serial" class="toc-sub">冲突可串行化与前驱图</a></li>
+        <li><a href="#ch14-recov" class="toc-sub">可恢复、无级联与隔离级别</a></li>
+        <li><a href="#ch14-ex" class="toc-sub">📝 Ch14 课后习题</a></li>
+      </ul>
+      <div class="sidebar-title">Chapter 15 · 并发控制</div>
+      <ul class="toc-list">
+        <li><a href="#ch15">Ch15 并发控制</a></li>
+        <li><a href="#ch15-2pl" class="toc-sub">锁协议、2PL 与树协议</a></li>
+        <li><a href="#ch15-deadlock" class="toc-sub">死锁预防、检测与多粒度</a></li>
+        <li><a href="#ch15-ex" class="toc-sub">📝 Ch15 课后习题</a></li>
+      </ul>
+      <div class="sidebar-title">Chapter 16 · 故障恢复</div>
+      <ul class="toc-list">
+        <li><a href="#ch16">Ch16 故障恢复系统</a></li>
+        <li><a href="#ch16-log" class="toc-sub">存储层级、延迟 vs 立即修改</a></li>
+        <li><a href="#ch16-ckpt" class="toc-sub">检查点与两阶段恢复算法</a></li>
+        <li><a href="#ch16-ex" class="toc-sub">📝 Ch16 课后习题</a></li>
+      </ul>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-hero">
+        <div class="eyebrow">Module 5 · Transactions, Concurrency Control &amp; Recovery</div>
+        <h1>模块五：事务、并发控制与故障恢复 (Ch14–Ch16)</h1>
+        <p>期末压轴大题三件套：前驱图判冲突可串行化与拓扑序、可恢复/无级联调度判定、2PL（Basic/Strict/Rigorous）与死锁处理、带检查点的立即修改两阶段日志恢复（Redo + Undo）。</p>
+        <div class="hero-meta">
+          <span class="tag core">📘 PPT: ch14-li ~ ch16-li.ppt</span>
+          <span class="tag hot">🔥 必考压轴：前驱图 / 2PL与死锁 / Checkpoint Redo-Undo 演练</span>
+          <span class="tag prof">🎯 老师提示：Immediate Modification 重点掌握；意向锁了解</span>
+        </div>
+      </div>
+
+      <!-- ==================== CHAPTER 14 ==================== -->
+      <section class="chapter-block" id="ch14">
+        <h2>
+          <span>Chapter 14: Transactions（事务 · ch14-li）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-14">○ 标记本章状态</button>
+        </h2>
+
+        <h3 id="ch14-acid">14.1 事务 ACID 性质与状态转换图</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>英文术语 (必背)</th><th>严谨定义（英文卷标准表述）</th><th>负责保障的系统组件</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>A — <span class="en">Atomicity</span></b><br>原子性</td><td>Either all operations of the transaction are properly reflected in the database, or none are（全做或全不做）。</td><td><b>Recovery Management</b>（故障恢复组件）</td></tr>
+              <tr><td><b>C — <span class="en">Consistency</span></b><br>一致性</td><td>Execution of a transaction in isolation preserves the consistency of the database（如转账前后总额守恒；课堂注：做题时不能只写“保证正确”）。</td><td>应用程序员 + 完整性约束 + 并发/恢复</td></tr>
+              <tr><td><b>I — <span class="en">Isolation</span></b><br>隔离性</td><td>Although multiple transactions may execute concurrently, each transaction must be unaware of other concurrently executing transactions（仿佛独占数据库）。</td><td><b>Concurrency Control</b>（并发控制组件）</td></tr>
+              <tr><td><b>D — <span class="en">Durability</span></b><br>持久性</td><td>After a transaction completes successfully, the changes it has made to the database persist, even if there are system failures.</td><td><b>Recovery Management</b>（故障恢复组件）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 740 165" width="740" height="165" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="txarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+              </marker>
+            </defs>
+            <rect x="20" y="55" width="120" height="44" rx="22" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+            <text x="80" y="81" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">Active (活动)</text>
+
+            <line x1="140" y1="68" x2="232" y2="38" stroke="#475569" stroke-width="1.6" marker-end="url(#txarr)"/>
+            <text x="180" y="42" text-anchor="middle" font-size="10.5" fill="#475569">执行完最后一句</text>
+
+            <rect x="235" y="16" width="175" height="44" rx="22" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+            <text x="322" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">Partially Committed</text>
+
+            <line x1="410" y1="38" x2="520" y2="38" stroke="#059669" stroke-width="1.8" marker-end="url(#txarr)"/>
+            <text x="465" y="30" text-anchor="middle" font-size="10.5" fill="#059669">日志安全落盘</text>
+
+            <rect x="522" y="16" width="170" height="44" rx="22" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+            <text x="607" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">Committed (已提交)</text>
+
+            <!-- Failure paths -->
+            <line x1="140" y1="88" x2="232" y2="122" stroke="#dc2626" stroke-width="1.6" marker-end="url(#txarr)"/>
+            <line x1="322" y1="60" x2="322" y2="103" stroke="#dc2626" stroke-width="1.6" marker-end="url(#txarr)"/>
+            <text x="368" y="87" font-size="10.5" fill="#dc2626">硬件故障/检查失败</text>
+
+            <rect x="235" y="106" width="175" height="44" rx="22" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+            <text x="322" y="132" text-anchor="middle" font-size="13" font-weight="700" fill="#b91c1c">Failed (失败)</text>
+
+            <line x1="410" y1="128" x2="520" y2="128" stroke="#dc2626" stroke-width="1.8" marker-end="url(#txarr)"/>
+            <text x="465" y="120" text-anchor="middle" font-size="10.5" fill="#b91c1c">回滚 (Rollback)</text>
+
+            <rect x="522" y="106" width="170" height="44" rx="22" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+            <text x="607" y="132" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">Aborted (已中止)</text>
+          </svg>
+          <div class="diagram-caption">图 14.1 事务状态转换图（Aborted 后系统可选择 Restart 重启或 Kill 终止；Committed 后不可再回滚，只能发补偿事务）</div>
+        </div>
+
+        <h3 id="ch14-serial">14.2 冲突可串行化（Conflict Serializability）与前驱图必考判定法</h3>
+        <div class="callout algo">
+          <div class="callout-title">📐 必考大题模板：前驱图（Precedence Graph）判冲突可串行化</div>
+          <p><b>冲突指令 (<span class="en">Conflicting Instructions</span>)</b>：来自<b>不同事务</b> <span class="math">T<sub>i</sub>, T<sub>j</sub></span>、访问<b>同一个数据项</b> <span class="math">Q</span>、且<b>至少有一个是 write</b> 的指令对（即 <b>R-W、W-R、W-W</b> 冲突；<b>R-R 不冲突！</b>）。</p>
+          <ol>
+            <li><b>画点</b>：每个事务画一个顶点 <span class="math">T<sub>1</sub>, T<sub>2</sub>, …, T<sub>n</sub></span>。</li>
+            <li><b>画有向边 <span class="math">T<sub>i</sub> → T<sub>j</sub></span></b>：如果在调度 <span class="math">S</span> 中，<span class="math">T<sub>i</sub></span> 的某条指令与 <span class="math">T<sub>j</sub></span> 的某条指令冲突，且 <span class="math">T<sub>i</sub></span> 的指令出现在 <span class="math">T<sub>j</sub></span> <b>之前</b>，则画一条有向边 <b><span class="math">T<sub>i</sub> → T<sub>j</sub></span></b>（建议在边上标注冲突数据项，如 `A`）。</li>
+            <li><b>判环与求等价串行序</b>：
+              <ul>
+                <li>图中有环 (<span class="en">Cycle</span>) <span class="math">⇔</span> <b>不是冲突可串行化</b>！</li>
+                <li>图无环 (<span class="en">Acyclic</span>) <span class="math">⇔</span> <b>是冲突可串行化</b>！对前驱图做<b>拓扑排序 (<span class="en">Topological Sort</span>)</b> 即可得到等价的串行调度顺序！</li>
+              </ul>
+            </li>
+          </ol>
+          <p>补充：<b>视图可串行化 (<span class="en">View Serializability</span>)</b> 条件更宽（如含盲写 Blind Write 时可能视图可串但非冲突可串），但判定是 NP-Complete 问题，实际 DBMS 均基于冲突可串行化。</p>
+        </div>
+
+        <h3 id="ch14-recov">14.3 可恢复性、无级联调度与 SQL-92 隔离级别</h3>
+        <div class="grid-2">
+          <div class="mini-card">
+            <h4>可恢复 vs 无级联（必考区分！）</h4>
+            <ul>
+              <li><b>可恢复调度 (<span class="en">Recoverable Schedule</span>)</b>：若 <span class="math">T<sub>j</sub></span> 读了 <span class="math">T<sub>i</sub></span> 写的数据，则 <b><span class="math">T<sub>i</sub></span> 的 <code>commit</code> 必须在 <span class="math">T<sub>j</sub></span> 的 <code>commit</code> 之前</b>。（否则 <span class="math">T<sub>j</sub></span> 先提交后 <span class="math">T<sub>i</sub></span> 崩溃回滚，已提交的 <span class="math">T<sub>j</sub></span> 无法撤回！）</li>
+              <li><b>无级联调度 (<span class="en">Cascadeless Schedule</span>)</b>：若 <span class="math">T<sub>j</sub></span> 要读 <span class="math">T<sub>i</sub></span> 写的数据，则 <b><span class="math">T<sub>i</sub></span> 的 <code>commit</code> 必须在 <span class="math">T<sub>j</sub></span> 的 <code>read</code> 之前</b>！（彻底杜绝读脏数据与级联回滚）。</li>
+              <li><b>包含关系</b>：<b>无级联 <span class="math">⊂</span> 可恢复</b>（每个无级联调度必可恢复，反之不成立！）。</li>
+            </ul>
+          </div>
+          <div class="mini-card">
+            <h4>SQL-92 四大隔离级别（从强到弱）</h4>
+            <ol>
+              <li><b><code>Serializable</code></b>：可串行化（默认，最高隔离，避免所有异常）。</li>
+              <li><b><code>Repeatable Read</code></b>：仅读已提交数据，同事务多次读同一项值不变（防丢失更新与不可重复读，但可能出现<b>幻读 Phantom</b>）。</li>
+              <li><b><code>Read Committed</code></b>：仅读已提交数据（防脏读，但允许不可重复读与丢失更新，见 Ex 14.8）。</li>
+              <li><b><code>Read Uncommitted</code></b>：允许读未提交数据（允许脏读 Dirty Read）。</li>
+            </ol>
+          </div>
+        </div>
+
+        <h3 id="ch14-ex">📝 Chapter 14 课后习题自测</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-14-7" data-id="ex-14.7">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 14.7</span>
+              <span class="ex-title">无级联调度的定义与权衡</span>
+              <span class="tag hot">高频简答</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">What is a cascadeless schedule? Why is cascadelessness of schedules desirable? Are there any circumstances under which it would be desirable to allow noncascadeless schedules?</div>
+            <div class="ex-cn">中文题意：定义无级联调度，说明为何希望调度无级联，以及什么情况下可以允许非无级联调度。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>定义</b>：A schedule is <b>cascadeless</b> if, for every pair of transactions <span class="math">T<sub>i</sub></span> and <span class="math">T<sub>j</sub></span> such that <span class="math">T<sub>j</sub></span> reads a data item previously written by <span class="math">T<sub>i</sub></span>, the <code>commit</code> of <span class="math">T<sub>i</sub></span> appears <b>before</b> the <code>read</code> of <span class="math">T<sub>j</sub></span>.</p>
+              <p><b>优势</b>：单个事务中止回滚不会引发其他事务的连锁回滚（避免大量无效工作和恢复复杂度）。</p>
+              <p><b>何时可放宽</b>：以降低并发度为代价；若系统事务故障/中止极其罕见，且业务极其看重高并发吞吐，可权衡放宽（仍需至少保证可恢复性）。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-14-8" data-id="ex-14.8">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 14.8</span>
+              <span class="ex-title">丢失更新异常（Lost Update）在 Read Committed vs Repeatable Read 的表现</span>
+              <span class="tag hot">高频调度构造</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">(a) Give a schedule illustrating the Lost Update anomaly.<br>(b) Show it can occur under <code>Read Committed</code>.<br>(c) Explain why it cannot occur under <code>Repeatable Read</code>.</div>
+            <div class="ex-cn">中文题意：构造丢失更新调度，并说明为何 Read Committed 允许它而 Repeatable Read 阻止它。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>(a) 丢失更新调度</b>：<code>T1: read(A)</code> → <code>T2: read(A)</code> → <code>T2: write(A)</code> → <code>T1: write(A)</code>（T2 写入的新值被 T1 基于旧值算出的写操作覆盖丢失！）。</p>
+              <p><b>(b) Read Committed 下仍发生</b>：Read Committed 在读完后<b>立刻释放 S 锁</b>（short-duration read lock），所以 T1 读完 A 释放 S 锁后，T2 可以获取 X 锁修改 A 并提交；随后 T1 再获取 X 锁覆盖 A，T2 的更新丢失。</p>
+              <p><b>(c) Repeatable Read 下不可能发生</b>：Repeatable Read 要求 S 锁一直持有到事务结束（long-duration read lock），因此 T1 读 A 后未提交前，T2 无法对 A 加 X 锁，彻底避免了丢失更新。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CHAPTER 15 ==================== -->
+      <section class="chapter-block" id="ch15">
+        <h2>
+          <span>Chapter 15: Concurrency Control（并发控制 · ch15-li）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-15">○ 标记本章状态</button>
+        </h2>
+
+        <h3 id="ch15-2pl">15.1 封锁协议、两阶段锁（2PL 家族）与树协议</h3>
+        <ul>
+          <li><b>锁模式与相容矩阵</b>：共享锁 <b>S-lock</b>（只读，S 与 S 相容）和排他锁 <b>X-lock</b>（读写，X 与 S/X 均不相容）。</li>
+          <li><b>锁协议的缺陷</b>：普通加锁可能导致<b>死锁 (<span class="en">Deadlock</span>)</b> 或<b>饿死 (<span class="en">Starvation</span>)</b>（解决方案：先来先服务排队，有 X 锁请求等待时拒绝新 S 锁插队）。</li>
+        </ul>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>协议名称</th><th>核心规则</th><th>冲突可串行化</th><th>无级联</th><th>无死锁</th><th>等价串行顺序</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Basic 2PL</b><br>基本两阶段封锁</td>
+                <td><b>增长阶段</b>（只能加锁/升级 S→X，不能解锁）+ <b>缩减阶段</b>（只能解锁/降级 X→S，不能加锁）。</td>
+                <td><b>✅ 是</b></td>
+                <td>❌ 可能有级联回滚</td>
+                <td>❌ 可能有死锁</td>
+                <td>按<b>锁点 (<span class="en">Lock Point</span>，获最后一个锁的时刻)</b> 排序</td>
+              </tr>
+              <tr>
+                <td><b>Strict 2PL</b><br>严格两阶段封锁</td>
+                <td>满足 2PL + 所有 <b>X 锁</b> 必须持有到事务 <code>commit/abort</code> 后才释放。</td>
+                <td><b>✅ 是</b></td>
+                <td><b>✅ 无级联</b></td>
+                <td>❌ 可能有死锁</td>
+                <td>按获取 X 锁/锁点顺序</td>
+              </tr>
+              <tr>
+                <td><b>Rigorous 2PL</b><br>强严格两阶段封锁</td>
+                <td>满足 2PL + <b>所有锁（S 和 X）</b> 均持有到 <code>commit/abort</code> 后才释放。</td>
+                <td><b>✅ 是</b></td>
+                <td><b>✅ 无级联</b></td>
+                <td>❌ 可能有死锁</td>
+                <td>与事务 <b><code>commit</code> 顺序</b>完全一致！</td>
+              </tr>
+              <tr>
+                <td><b>Tree Protocol</b><br>树协议（图协议）</td>
+                <td>仅用 <b>X 锁</b>；首锁任选节点，后续只能锁<b>当前已持锁父节点的子节点</b>；可随时解锁，但<b>解锁后不得重锁同一节点</b>。</td>
+                <td><b>✅ 是</b></td>
+                <td>❌ 不可保证（需额外推迟到提交才解锁）</td>
+                <td><b>✅ 无死锁！</b></td>
+                <td>沿树边顺序（解锁早、并发高，但可能锁不需要的祖先）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ch15-deadlock">15.2 死锁处理（预防 / 检测 / 恢复）与多粒度封锁</h3>
+        <div class="grid-2">
+          <div class="mini-card">
+            <h4>死锁预防 (<span class="en">Deadlock Prevention</span>)</h4>
+            <p>基于时间戳 <span class="math">TS(T<sub>i</sub>)</span>（<b>越小越老 older</b>，越大越年轻 younger）的两大抢占策略（🔥 极易考反，必背口诀！）：</p>
+            <ul>
+              <li><b>Wait-Die（老等少死，非抢占 <span class="en">Non-preemptive</span>）</b>：
+                <ul>
+                  <li>老事务等年轻事务 → <b>Wait（等待）</b>；</li>
+                  <li>年轻事务等老事务 → <b>Die（年轻者自杀回滚）</b>。</li>
+                </ul>
+              </li>
+              <li><b>Wound-Wait（老杀少等，抢占 <span class="en">Preemptive</span>）</b>：
+                <ul>
+                  <li>老事务需要年轻事务的锁 → <b>Wound（强迫年轻者回滚，老的拿锁）</b>；</li>
+                  <li>年轻事务等老事务 → <b>Wait（等待）</b>。</li>
+                </ul>
+              </li>
+              <li>⚠️ <b>防饿死铁律</b>：回滚重启的事务必须<b>保留其原始旧时间戳</b>，这样它终将成为最老事务而不再被回滚！</li>
+              <li><b>Timeout（超时法）</b>：等锁超过阈值自动回滚（简单但难设阈值、可能误杀或饿死）。</li>
+            </ul>
+          </div>
+          <div class="mini-card">
+            <h4>死锁检测、恢复与多粒度锁</h4>
+            <ul>
+              <li><b>死锁检测 (<span class="en">Wait-for Graph</span> 等待图)</b>：若 <span class="math">T<sub>i</sub></span> 正在等待 <span class="math">T<sub>j</sub></span> 释放锁，画有向边 <span class="math">T<sub>i</sub> → T<sub>j</sub></span>。系统存在死锁 <b><span class="math">⇔</span> 等待图中有环</b>！</li>
+              <li><b>死锁恢复</b>：选代价最小的受害者 (<span class="en">Victim</span>) 进行完全或部分回滚，并记录回滚次数以防饿死。</li>
+              <li><b>多粒度锁与意向锁 <span class="tag prof">课堂:了解</span></b>：粒度层级 `DB → Area → File → Record`；加细粒度锁前须自顶向下给祖先加意向锁：
+                <ul>
+                  <li><b>IS</b>（意向共享）、<b>IX</b>（意向排他）、<b>SIX</b>（= S + IX，读整表且改部分行）。</li>
+                  <li>相容性速记：IS 与除 X 外全相容；IX 仅与 IS/IX 相容；S 仅与 S/IS 相容；SIX 仅与 IS 相容；X 与谁都不相容！</li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 id="ch15-ex">📝 Chapter 15 课后习题自测</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-15-1" data-id="ex-15.1">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 15.1</span>
+              <span class="ex-title">证明：两阶段封锁（2PL）一定保证冲突可串行化</span>
+              <span class="tag hot">必背经典证明</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Show that the two-phase locking protocol ensures conflict serializability, and that transactions can be serialized according to their lock points.</div>
+            <div class="ex-cn">中文题意：用反证法证明遵守 2PL 的调度必定冲突可串行化，且等价串行顺序与锁点顺序一致。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>反证法（4 句话满分模板）</b>：</p>
+              <ol>
+                <li>设 <span class="math">α<sub>i</sub></span> 为事务 <span class="math">T<sub>i</sub></span> 的<b>锁点 (<span class="en">Lock Point</span>)</b>，即 <span class="math">T<sub>i</sub></span> 获取最后一个锁的时刻。</li>
+                <li>若前驱图中存在有向边 <span class="math">T<sub>i</sub> → T<sub>j</sub></span>，说明 <span class="math">T<sub>i</sub></span> 和 <span class="math">T<sub>j</sub></span> 在某数据项 <span class="math">Q</span> 上冲突且 <span class="math">T<sub>i</sub></span> 先访问 <span class="math">Q</span>。由于锁互斥，<span class="math">T<sub>i</sub></span> 必须先解锁 <span class="math">Q</span> 后 <span class="math">T<sub>j</sub></span> 才能锁 <span class="math">Q</span>。由 2PL 规则，<span class="math">T<sub>i</sub></span> 在解锁任何锁前已达到锁点 <span class="math">α<sub>i</sub></span>，而 <span class="math">T<sub>j</sub></span> 获锁 <span class="math">Q</span> 必不晚于其锁点 <span class="math">α<sub>j</sub></span>，故必有 <b><span class="math">α<sub>i</sub> &lt; α<sub>j</sub></span></b>！</li>
+                <li>若前驱图存在环 <span class="math">T<sub>0</sub> → T<sub>1</sub> → … → T<sub>n-1</sub> → T<sub>0</sub></span>，则推出 <span class="math">α<sub>0</sub> &lt; α<sub>1</sub> &lt; … &lt; α<sub>n-1</sub> &lt; α<sub>0</sub></span>，即 <span class="math">α<sub>0</sub> &lt; α<sub>0</sub></span>，<b>矛盾</b>！</li>
+                <li>因此前驱图必无环（冲突可串行化），且锁点递增序就是合法的拓扑排序！</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-15-2" data-id="ex-15.2">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 15.2 &amp; 15.5</span>
+              <span class="ex-title">2PL 产生死锁的实例 &amp; 2PL 与树协议互不包含的实例</span>
+              <span class="tag hot">高频构造题</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">(15.2) Give two transactions obeying 2PL that lead to deadlock.<br>(15.5) Given a tree <code>A → B → C</code>, give a schedule allowed by Tree Protocol but not 2PL, and vice versa.</div>
+            <div class="ex-cn">中文题意：(15.2) 构造遵守 2PL 却死锁的调度；(15.5) 构造树协议允许但 2PL 不允许、以及 2PL 允许但树协议不允许的调度。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>(15.2) 2PL 死锁构造</b>：<code>T1: lock-S(A)</code> → <code>T2: lock-S(B)</code> → <code>T1: lock-X(B)</code>（等 T2）→ <code>T2: lock-X(A)</code>（等 T1）→ 死锁！（两个事务都没解过锁，完全遵守 2PL！）</p>
+              <p><b>(15.5) 树协议允许、2PL 不允许</b>（先解锁再加新锁）：<code>T1: lock(A), lock(B), unlock(A), lock(C), unlock(B), unlock(C)</code>（解 A 后又锁 C，违反 2PL，但合法于树协议）。</p>
+              <p><b>(15.5) 2PL 允许、树协议不允许</b>（不从父节点按序加锁）：<code>T1: lock(A), lock(C), unlock(A), unlock(C)</code>（跳过 B 直接锁 C，违反树协议，但完全符合 2PL！）。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CHAPTER 16 ==================== -->
+      <section class="chapter-block" id="ch16">
+        <h2>
+          <span>Chapter 16: Recovery System（故障恢复系统 · ch16-li）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-16">○ 标记本章状态</button>
+        </h2>
+
+        <h3 id="ch16-log">16.1 故障分类、存储层级与日志修改策略</h3>
+        <ul>
+          <li><b>三类故障</b>：事务故障（逻辑错/系统错死锁）、系统崩溃 (<span class="en">System Crash</span>，假设 <b>Fail-stop</b> 非易失存储内容不损坏)、磁盘故障 (<span class="en">Disk Failure</span>，靠校验和检测 + 归档转储恢复)。</li>
+          <li><b>三种存储介质</b>：易失 (<span class="en">Volatile</span>: 内存/缓存)、非易失 (<span class="en">Nonvolatile</span>: 磁盘/闪存)、<b>稳定存储 (<span class="en">Stable Storage</span></b>：理想存储，实际通过双副本顺序写入 + 崩溃校验恢复来近似实现，用来存日志！）。</li>
+          <li><b>数据访问 4 操作（PPT 小结）</b>：<code>input(B)</code>（盘→主存缓冲）、<code>output(B)</code>（主存缓冲→盘）、<code>read(X)</code>（主存缓冲→事务局部区）、<code>write(X)</code>（事务局部区→主存缓冲）。注意：<code>write</code> 之后<b>不一定立刻 <code>output</code> 到磁盘</b>！</li>
+        </ul>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>对比维度</th><th>延迟数据库修改 (<span class="en">Deferred Modification</span>)</th><th>🔥 立即数据库修改 (<span class="en">Immediate Modification</span>) <span class="tag prof">老师:重点掌握</span></th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>何时允许写回数据库</b></td><td>所有修改暂存局部/日志，直到事务<b>部分提交后</b>才写数据库（NO-STEAL）。</td><td>允许未提交事务的修改提前写入缓冲甚至磁盘（STEAL / NO-FORCE）。</td></tr>
+              <tr><td><b>日志记录格式</b></td><td><code>&lt;T<sub>i</sub>, X, V<sub>new</sub>&gt;</code>（<b>不需要旧值!</b> 见 Ex 16.5）</td><td><b><code>&lt;T<sub>i</sub>, X, V<sub>old</sub>, V<sub>new</sub>&gt;</code></b>（必须同时记旧值与新值！）</td></tr>
+              <tr><td><b>核心规则 (WAL)</b></td><td>先写日志，提交后执行写盘。</td><td><b>先写日志规则 (<span class="en">Write-Ahead Logging, WAL</span>)</b>：数据块写盘前，对应的更新日志记录必须先写入稳定存储！</td></tr>
+              <tr><td><b>崩溃恢复操作</b></td><td>仅需 <b>Redo</b>（已提交的事务），无需 Undo；缺点是<b>内存开销大</b>。</td><td>已提交（有 commit）需 <b>Redo</b>；未提交（无 commit 且无 abort）需 <b>Undo</b>！</td></tr>
+              <tr><td><b>并发控制配合</b></td><td>—</td><td>需配合 <b>Strict 2PL</b>，防止 <span class="math">T<sub>1</sub></span> 撤销时覆盖掉已提交 <span class="math">T<sub>2</sub></span> 对同一数据项的新修改！</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ch16-ckpt">16.2 检查点（Checkpoints）与两阶段崩溃恢复算法（必考大题！）</h3>
+        <p><b>执行检查点 4 步（静止检查点）</b>：① 把主存中所有日志记录输出到稳定存储；② 把所有脏缓冲块 (<span class="en">modified buffer blocks</span>) 输出到磁盘；③ 将 <code>&lt;checkpoint L&gt;</code> 写入稳定存储（<b><span class="math">L</span> 为此刻正在活动的事务列表</b>）；④ 执行期间暂停所有事务更新。</p>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 750 215" width="750" height="215" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="rkarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+              </marker>
+              <marker id="ukarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+              </marker>
+            </defs>
+            <!-- Timeline axis -->
+            <line x1="30" y1="125" x2="720" y2="125" stroke="#334155" stroke-width="2"/>
+            <!-- Checkpoint line -->
+            <line x1="295" y1="20" x2="295" y2="195" stroke="#2563eb" stroke-width="2" stroke-dasharray="5,4"/>
+            <text x="295" y="15" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">&lt;checkpoint {T2, T3}&gt;</text>
+            <!-- Crash line -->
+            <line x1="650" y1="20" x2="650" y2="195" stroke="#dc2626" stroke-width="2.2"/>
+            <text x="650" y="15" text-anchor="middle" font-size="12" font-weight="800" fill="#dc2626">⚡ System Crash</text>
+
+            <!-- T1: before ckpt -->
+            <rect x="65" y="34" width="165" height="18" rx="4" fill="#cbd5e1" stroke="#64748b"/>
+            <text x="147" y="47" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">T1 (ckpt前已commit → 忽略)</text>
+
+            <!-- T2: crosses ckpt, commits before crash -->
+            <rect x="175" y="60" width="280" height="18" rx="4" fill="#d1fae5" stroke="#059669"/>
+            <text x="360" y="73" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">T2 (ckpt后commit → 仅 Redo ckpt之后)</text>
+
+            <!-- T3: crosses ckpt, active at crash -->
+            <rect x="215" y="86" width="435" height="18" rx="4" fill="#fee2e2" stroke="#dc2626"/>
+            <text x="465" y="99" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991b1b">T3 (未提交 → Redo重演历史后，必须逆向 Undo 到 T3 start!)</text>
+
+            <!-- T4: starts after ckpt, commits -->
+            <rect x="365" y="136" width="180" height="18" rx="4" fill="#d1fae5" stroke="#059669"/>
+            <text x="455" y="149" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">T4 (commit → Redo)</text>
+
+            <!-- T5: starts after ckpt, active at crash -->
+            <rect x="465" y="162" width="185" height="18" rx="4" fill="#fee2e2" stroke="#dc2626"/>
+            <text x="557" y="175" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991b1b">T5 (未提交 → Undo)</text>
+
+            <!-- Phase arrows -->
+            <line x1="298" y1="196" x2="646" y2="196" stroke="#059669" stroke-width="2.4" marker-end="url(#rkarr)"/>
+            <text x="472" y="210" text-anchor="middle" font-size="11" font-weight="700" fill="#059669">Phase 1: Redo 正向扫描（从最近 checkpoint → 日志尾，维护 undo-list）</text>
+
+            <line x1="646" y1="114" x2="218" y2="114" stroke="#dc2626" stroke-width="2.4" marker-end="url(#ukarr)"/>
+            <text x="432" y="111" text-anchor="middle" font-size="10.8" font-weight="700" fill="#dc2626">Phase 2: Undo 逆向扫描（从日志尾 ← 直到 undo-list 中全部事务都见到 &lt;Ti start&gt;）</text>
+          </svg>
+          <div class="diagram-caption">图 16.1 Silberschatz 第 6 版标准两阶段恢复算法（Repeating History：先正向 Redo 再逆向 Undo）</div>
+        </div>
+
+        <div class="callout algo">
+          <div class="callout-title">📐 必背压轴大题步骤：Immediate Modification 两阶段崩溃恢复算法（PPT Slide 34–37）</div>
+          <ol>
+            <li><b>Phase 1 — Redo 阶段（从最后一条 <code>&lt;checkpoint L&gt;</code> 开始，<u>正向</u>扫到日志末尾）</b>：
+              <ul>
+                <li>初始化 <b><code>undo-list = L</code></b>。</li>
+                <li>遇到更新日志 <code>&lt;T<sub>i</sub>, X, V<sub>1</sub>, V<sub>2</sub>&gt;</code> 或补偿日志 <code>&lt;T<sub>i</sub>, X, V<sub>1</sub>&gt;</code>：<b>无论 <span class="math">T<sub>i</sub></span> 是否提交，都重做（写入新值 <span class="math">V<sub>2</sub></span> 或补偿值 <span class="math">V<sub>1</sub></span>）</b>（即“重演历史”）。</li>
+                <li>遇到 <code>&lt;T<sub>i</sub> start&gt;</code>：将 <span class="math">T<sub>i</sub></span> 加入 <code>undo-list</code>。</li>
+                <li>遇到 <code>&lt;T<sub>i</sub> commit&gt;</code> 或 <code>&lt;T<sub>i</sub> abort&gt;</code>：将 <span class="math">T<sub>i</sub></span> 从 <code>undo-list</code> 移除。</li>
+              </ul>
+            </li>
+            <li><b>Phase 2 — Undo 阶段（从日志末尾开始，<u>逆向</u>往回扫描，直到 <code>undo-list</code> 为空）</b>：
+              <ul>
+                <li>遇到 <code>&lt;T<sub>i</sub>, X, V<sub>1</sub>, V<sub>2</sub>&gt;</code> 且 <span class="math">T<sub>i</sub> ∈ undo-list</span>：
+                  <br>① 将数据库项 <span class="math">X</span> 恢复为旧值 <b><span class="math">V<sub>1</sub></span></b>；
+                  <br>② 向日志追加<b>只重做补偿记录 (<span class="en">Compensation Log Record, CLR</span>)</b>：<b><code>&lt;T<sub>i</sub>, X, V<sub>1</sub>&gt;</code></b>（防止 Undo 中途二次崩溃出错，见 Ex 16.7！）。</li>
+                <li>遇到 <code>&lt;T<sub>i</sub> start&gt;</code> 且 <span class="math">T<sub>i</sub> ∈ undo-list</span>：
+                  <br>① 向日志写入 <b><code>&lt;T<sub>i</sub> abort&gt;</code></b>；
+                  <br>② 将 <span class="math">T<sub>i</sub></span> 从 <code>undo-list</code> 移除（⚠️ 注意：若 <span class="math">T<sub>i</sub> ∈ L</span>，逆向扫描可能会<b>越过 checkpoint 继续往前扫</b>，直到找到 <span class="math">T<sub>i</sub></span> 的 <code>&lt;T<sub>i</sub> start&gt;</code>！）。</li>
+              </ul>
+            </li>
+          </ol>
+          <p><b>幂等性 (<span class="en">Idempotent</span>)</b>：Redo 和 Undo 都是幂等的（连续做多次效果与做一次完全相同），即使恢复过程中再次崩溃，重启恢复算法结果依然正确！</p>
+        </div>
+
+        <h3 id="ch16-ex">📝 Chapter 16 课后习题自测</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-16-1" data-id="ex-16.1">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 16.1</span>
+              <span class="ex-title">为什么 Undo 必须逆向扫描，而 Redo 必须正向扫描？</span>
+              <span class="tag hot">必考简答</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Explain why log records for transactions on the <code>undo-list</code> must be processed in reverse order, whereas <code>redo</code> is performed in a forward direction.</div>
+            <div class="ex-cn">中文题意：解释为何 Undo 阶段要逆序处理日志，而 Redo 阶段要顺序处理日志。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>举例一锤定音</b>：设同一事务连续两次修改数据项 <span class="math">X</span>：<span class="math">1 → 2</span>（日志 <code>&lt;T, X, 1, 2&gt;</code>），再 <span class="math">2 → 3</span>（日志 <code>&lt;T, X, 2, 3&gt;</code>）。</p>
+              <ul>
+                <li><b>若需 Undo（目标恢复初始值 1）</b>：逆向先写 2 再写 1，最终值为 <b>1（正确）</b>；若正向先写 1 再写 2，最终错成 2！</li>
+                <li><b>若需 Redo（目标恢复最终值 3）</b>：正向先写 2 再写 3，最终值为 <b>3（正确）</b>；若逆向先写 3 再写 2，最终错成 2！</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-16-2" data-id="ex-16.2">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 16.2</span>
+              <span class="ex-title">检查点机制的作用及频率对性能/崩溃恢复/磁盘故障的影响</span>
+              <span class="tag hot">高频简答</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Explain the purpose of the checkpoint mechanism. How does checkpoint frequency affect: (1) normal performance, (2) system crash recovery time, (3) media (disk) failure recovery time?</div>
+            <div class="ex-cn">中文题意：检查点的作用是什么？检查点频率提高对正常运行性能、系统崩溃恢复时间、磁盘介质故障恢复时间各有什么影响？</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>作用</b>：避免崩溃后扫描整份历史日志，大幅缩短恢复时间，并允许清理旧日志释放空间。</p>
+              <ul>
+                <li><b>(1) 正常运行性能</b>：频率越高，刷新脏块和暂停更新的开销越大，正常吞吐<b>下降</b>。</li>
+                <li><b>(2) 系统崩溃恢复时间</b>：频率越高，最近检查点之后的日志越少，恢复时间<b>越短</b>。</li>
+                <li><b>(3) 磁盘介质故障恢复时间</b>：<b>无影响！</b>（磁盘损坏靠的是<b>归档转储 Archival Dump</b> + 归档日志，而非普通检查点。）</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-16-5" data-id="ex-16.5">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 16.5 &amp; 16.7</span>
+              <span class="ex-title">延迟修改不需要旧值的原因 &amp; 不记录 Undo 补偿日志导致的数据丢失反例</span>
+              <span class="tag hot">高频深入理解</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">(16.5) Under deferred modification, is the old-value part of an update log record needed? Why?<br>(16.7) Show by example what goes wrong if rollback/undo actions are NOT logged (no CLR / abort record).</div>
+            <div class="ex-cn">中文题意：(16.5) 延迟修改为何不需要旧值？(16.7) 举例说明如果事务回滚时不写补偿日志和 <code>&lt;T abort&gt;</code>，崩溃恢复时会发生什么灾难？</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>(16.5)</b> <b>不需要</b>。因为未提交事务的修改从未写入数据库，崩溃时磁盘上的值天然就是旧值，永远不需要 Undo，只需对已提交事务做 Redo。</p>
+              <p><b>(16.7) 灾难反例</b>：设日志为 <code>&lt;T1 start&gt;, &lt;T1, A, 1000, 900&gt;, &lt;T2 start&gt;, &lt;T2, A, 1000, 2000&gt;, &lt;T2 commit&gt;</code>（实际在 T2 开始前 T1 已回滚把 A 恢复为 1000，但未写 CLR 与 abort 日志）。系统崩溃重启后：</p>
+              <ol>
+                <li>Redo 阶段把 A 重做到 2000，同时因没见到 <code>&lt;T1 abort&gt;</code>，把 <code>T1</code> 放进 <code>undo-list</code>！</li>
+                <li>Undo 阶段逆向扫描，看到 <code>&lt;T1, A, 1000, 900&gt;</code>，又把 A 改回了 <b>1000</b> —— <b>把已提交事务 T2 的修改 2000 彻底覆盖丢失了！</b></li>
+              </ol>
+              <p>加入 <code>&lt;T1, A, 1000&gt;</code> 和 <code>&lt;T1 abort&gt;</code> 后，T1 不会进入 <code>undo-list</code>，彻底杜绝该问题！</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="page-footer-nav">
+        <a class="footer-link" href="module4-storage-query.html">← 上一模块：存储、索引与查询优化</a>
+        <a class="footer-link" href="cheatsheet.html">考前终极速查表（英文术语 + 公式 + 模板） →</a>
+      </div>
+    </main>
+  </div>
+
+  <div class="search-backdrop" id="searchBackdrop">
+    <div class="search-modal">
+      <div class="search-input-wrap">
+        <span>🔍</span>
+        <input id="searchInput" type="text" placeholder="搜索知识点、英文术语（如 BCNF / 2PL）或习题号（如 8.1）...">
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>考前终极速查表 · 数据库系统复习笔记</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="btn-icon menu-toggle" id="menuToggle">☰ 目录</button>
+      <a class="topbar-brand" href="index.html">
+        <span class="brand-badge">DB EXAM</span>
+        <span>数据库系统复习站</span>
+      </a>
+    </div>
+    <nav class="topbar-nav">
+      <a href="index.html">总览</a>
+      <a href="module1-basics.html">一·基础模型</a>
+      <a href="module2-query.html">二·SQL与代数</a>
+      <a href="module3-design.html">三·ER与范式</a>
+      <a href="module4-storage-query.html">四·索引与优化</a>
+      <a href="module5-txn-recovery.html">五·事务与恢复</a>
+      <a href="cheatsheet.html" class="active">考前速查</a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="btn-icon" id="searchOpenBtn">🔍 搜索 <span class="kbd">Ctrl K</span></button>
+      <button class="btn-icon" id="themeToggle">🌙 夜间</button>
+      <button class="btn-icon" id="printWithAns">🖨️ 打印速查表</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-title">考前冲刺导航</div>
+      <ul class="toc-list">
+        <li><a href="#prof-scope">🎯 老师课堂划重点总览</a></li>
+        <li><a href="#formulas">📐 7 大必考公式与算法口诀</a></li>
+        <li><a href="#comparisons">⚖️ 高频易混淆概念对比表</a></li>
+        <li><a href="#glossary">🔤 英文卷必识核心术语表</a></li>
+      </ul>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-hero">
+        <div class="eyebrow">Final Cram Sheet · Designed for English Exam Paper</div>
+        <h1>考前 2 小时终极速查表（公式 · 模板 · 英文术语）</h1>
+        <p>专为英文期末试卷打造的浓缩冲刺页：一页纸掌握老师课堂划重点、全部必背公式与算法步骤、易混概念对照以及 60+ 英文题干核心专业词。按 <code>Ctrl+P</code> 可直接打印成考前小册子。</p>
+      </div>
+
+      <!-- 1. Professor Scope -->
+      <section class="chapter-block" id="prof-scope">
+        <h2><span>🎯 一、老师 PPT 明确划重点与“了解”项总览</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>章节</th><th>🔥 重点掌握 / 必考核心</th><th>💡 PPT 标注“了解” / 低优先级</th><th>⚠️ 老师特别提醒的坑</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>Ch1–2</b></td><td>三级抽象、物理数据独立性、超码/候选码/主码/外码</td><td>历史沿革</td><td>Table 是 relation instance；候选键可空，主键不可空</td></tr>
+              <tr><td><b>Ch3–4</b></td><td>SQL 执行顺序、三值逻辑、聚集与分组、外连接、视图更新、参照完整性级联、授权与角色</td><td>大对象 LOB</td><td>WHERE 不能用聚集函数；Natural Join 误连 dept_name；<code>ON</code> 不合并同名列</td></tr>
+              <tr><td><b>Ch5 (补)</b></td><td>触发器 (Trigger)、递归查询、<code>RANK()/CUBE/ROLLUP</code>、防 SQL 注入</td><td>ODBC 底层细节</td><td>—</td></tr>
+              <tr><td><b>Ch6</b></td><td>6 基本运算 + 自然连接 + <b>除法 ÷</b> + 聚集 𝒢 + SQL 互转</td><td>TRC/DRC 演算（PPT未讲）</td><td>纯关系代数去重，SQL 保留重复；除法前必须先投影去多余列</td></tr>
+              <tr><td><b>Ch7–8</b></td><td>E-R 图符号与转表合并规则；<b>FD 精通</b>、求候选码、正则覆盖、无损/保依赖、BCNF &amp; 3NF</td><td><b>MVD / 4NF（了解）</b></td><td>弱实体图不写强实体主码，转表时加；BCNF 检查子模式要看 <span class="math">F<sup>+</sup></span></td></tr>
+              <tr><td><b>Ch10–11</b></td><td>Sector vs Block、分槽页、主/辅助与稠密/稀疏索引、<b>B+ 树结构与插入分裂</b></td><td><b>B+ 树删除（了解）</b></td><td>辅助索引必须是稠密索引；一表最多一个主索引；叶复制/内上移</td></tr>
+              <tr><td><b>Ch12–13</b></td><td>A1–A6 选择代价、外排序、BNLJ/INLJ/Merge-Join、等价规则、<span class="math">V(A,r)</span> 估算、左深树</td><td><b>Hash-Join（了解）</b>、<b>不太可能考递归划分</b></td><td>合取/析取选择大小估算<b>千万别忘乘以 <span class="math">n<sub>r</sub></span></b>！</td></tr>
+              <tr><td><b>Ch14–16</b></td><td>ACID、前驱图判冲突可串、可恢复/无级联、2PL 家族、死锁 Wait-Die/Wound-Wait、<b>立即修改 + Checkpoint 两阶段恢复</b></td><td><b>意向锁 IS/IX/SIX（了解）</b></td><td>Redo 正向重演历史，Undo 逆向写 CLR 并可越过 checkpoint 到 start</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. 7 Core Formulas -->
+      <section class="chapter-block" id="formulas">
+        <h2><span>📐 二、7 大必考计算与推导公式速查</span></h2>
+
+        <div class="grid-2">
+          <div class="mini-card">
+            <h4>1. 关系除法 ÷（Ch6）</h4>
+            <div class="formula-box">r ÷ s = Π<sub>R−S</sub>(r) − Π<sub>R−S</sub>((Π<sub>R−S</sub>(r) × s) − r)</div>
+            <p style="font-size:13.5px;">SQL 写法用双重否定：<code>WHERE NOT EXISTS ((全集) EXCEPT (已选))</code>。</p>
+          </div>
+          <div class="mini-card">
+            <h4>2. 无损连接 &amp; 正则覆盖（Ch8）</h4>
+            <p style="font-size:13.5px;">
+              • 无损二元分解：<code>(R₁ ∩ R₂) → R₁</code> 或 <code>(R₁ ∩ R₂) → R₂</code>。<br>
+              • 测左部 <span class="math">A ∈ α</span> 冗余：在<b>原 <span class="math">F</span></b> 下算 <span class="math">(α - A)<sup>+</sup></span> 是否含 <span class="math">β</span>。<br>
+              • 测右部 <span class="math">A ∈ β</span> 冗余：在<b>删 <span class="math">A</span> 后的 <span class="math">F'</span></b> 下算 <span class="math">α<sup>+</sup></span> 是否含 <span class="math">A</span>。
+            </p>
+          </div>
+          <div class="mini-card">
+            <h4>3. B+ 树容量与分裂（Ch11，阶数 <span class="math">n</span> = 指针数）</h4>
+            <p style="font-size:13.5px;">
+              • 非叶节点指针：<span class="math">⌈ n/2 ⌉ \sim n</span>；键：<span class="math">⌈ n/2 ⌉ - 1 \sim n-1</span>。<br>
+              • 叶节点键：<span class="math">⌈ (n-1)/2 ⌉ \sim n-1</span>。<br>
+              • 树高上限：<span class="math">⌈ log<sub>⌈ n/2 ⌉</sub>(K) ⌉</span>。<br>
+              • 分裂：<b>叶复制 (Copy)</b>，<b>非叶上移 (Push)</b>。
+            </p>
+          </div>
+          <div class="mini-card">
+            <h4>4. 外排序与 Join I/O（Ch12）</h4>
+            <p style="font-size:13.5px;">
+              • 外排序传输：<span class="math">b<sub>r</sub>(2⌈log<sub>M-1</sub>(b<sub>r</sub>/M)⌉ + 1)</span>（含写出 <span class="math">+2</span>）。<br>
+              • BNLJ：<span class="math">⌈ b<sub>r</sub>/(M-2)⌉ · b<sub>s</sub> + b<sub>r</sub></span>（小块表放外层）。<br>
+              • Indexed NLJ：<span class="math">b<sub>r</sub>(t<sub>T</sub>+t<sub>S</sub>) + n<sub>r</sub> · c</span>。<br>
+              • Merge-Join（已排）：<span class="math">b<sub>r</sub> + b<sub>s</sub></span>；Hash-Join：<span class="math">3(b<sub>r</sub> + b<sub>s</sub>)</span>。
+            </p>
+          </div>
+          <div class="mini-card">
+            <h4>5. 查询结果行数估算（Ch13）</h4>
+            <p style="font-size:13.5px;">
+              • 等值 <span class="math">σ<sub>A=v</sub></span>：<span class="math">n<sub>r</sub> / V(A, r)</span>。<br>
+              • 合取：<b><span class="math">n<sub>r</sub> · ∏ (s<sub>i</sub> / n<sub>r</sub>)</span></b>；析取：<b><span class="math">n<sub>r</sub> · (1 - ∏(1 - s<sub>i</sub> / n<sub>r</sub>))</span></b>。<br>
+              • 非码自然连接：<b><span class="math">(<span class="math">n<sub>r</sub> · n<sub>s</sub></span>) / (<span class="math">max(V(A,r), V(A,s))</span>)</span></b>。
+            </p>
+          </div>
+          <div class="mini-card">
+            <h4>6. 死锁预防 &amp; 两阶段恢复（Ch15–16）</h4>
+            <p style="font-size:13.5px;">
+              • <b>Wait-Die</b>：老等少死（非抢占）；<b>Wound-Wait</b>：老杀少等（抢占）。<br>
+              • <b>Redo</b>：从最近 <code>&lt;checkpoint L&gt;</code> <b>正向</b>到尾，重做全部写，维护 <code>undo-list</code>（初始 <span class="math">L</span>，见 start 加，见 commit/abort 删）。<br>
+              • <b>Undo</b>：从尾<b>逆向</b>到 <code>undo-list</code> 清空，还原旧值 <span class="math">V<sub>1</sub></span> 并写 CLR <code>&lt;T,X,V₁&gt;</code>，见 start 写 <code>&lt;T abort&gt;</code>。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Comparisons -->
+      <section class="chapter-block" id="comparisons">
+        <h2><span>⚖️ 三、高频易混淆概念对比表</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>对比组合</th><th>核心区别（一句话秒记）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>3NF vs BCNF</b></td><td>BCNF 要求所有非平凡 FD 左部必为超码（无 FD 冗余，可能丢依赖）；3NF 额外放宽“右部全为主属性”（一定无损+保依赖，可能有少量冗余）。</td></tr>
+              <tr><td><b>Recoverable vs Cascadeless</b></td><td>Recoverable 要求先写者先 <code>commit</code> 后读者才 <code>commit</code>；Cascadeless 更强，要求先写者先 <code>commit</code> 后读者才 <code>read</code>（绝无脏读与级联回滚）。</td></tr>
+              <tr><td><b>Strict 2PL vs Rigorous 2PL</b></td><td>Strict 2PL 持所有 <b>X 锁</b>到提交；Rigorous 2PL 持<b>所有 S+X 锁</b>到提交（串行序 = 提交序）。</td></tr>
+              <tr><td><b>Primary vs Secondary Index</b></td><td>Primary（聚集）索引顺序 = 数据文件物理顺序（至多 1 个，可稠密或稀疏）；Secondary 索引与物理顺序无关（可多个，<b>必须稠密</b>）。</td></tr>
+              <tr><td><b>Deferred vs Immediate Mod.</b></td><td>Deferred 提交后才写库（仅需 Redo，日志不记旧值，占内存大）；Immediate 未提交可写库（需 WAL、旧值+新值、Redo + Undo）。</td></tr>
+              <tr><td><b>WHERE vs HAVING</b></td><td>WHERE 在 GROUP BY 之前滤行（不能用聚集函数）；HAVING 在 GROUP BY 之后滤组（可用聚集函数）。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. English Glossary -->
+      <section class="chapter-block" id="glossary">
+        <h2><span>🔤 四、英文期末试卷必识核心术语表（60+ 词）</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>英文术语 (Exam Vocabulary)</th><th>中文释义</th><th>所属模块</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="en">Physical / Logical Data Independence</span></td><td>物理 / 逻辑数据独立性</td><td>Ch1</td></tr>
+              <tr><td><span class="en">Schema / Instance / Metadata / Data Dictionary</span></td><td>模式 / 实例 / 元数据 / 数据字典</td><td>Ch1–2</td></tr>
+              <tr><td><span class="en">Superkey / Candidate Key / Primary Key / Foreign Key</span></td><td>超码 / 候选码 / 主码 / 外码</td><td>Ch2</td></tr>
+              <tr><td><span class="en">Referential Integrity Constraint</span></td><td>参照完整性约束</td><td>Ch2, Ch4</td></tr>
+              <tr><td><span class="en">Declarative vs. Procedural Query Language</span></td><td>声明式 vs 过程式查询语言</td><td>Ch1, Ch6</td></tr>
+              <tr><td><span class="en">Aggregate Function / Scalar Subquery / Correlated Subquery</span></td><td>聚集函数 / 标量子查询 / 相关子查询</td><td>Ch3</td></tr>
+              <tr><td><span class="en">Three-Valued Logic (true / false / unknown)</span></td><td>三值逻辑</td><td>Ch3</td></tr>
+              <tr><td><span class="en">Natural / Inner / Left / Right / Full Outer Join</span></td><td>自然 / 内 / 左外 / 右外 / 全外连接</td><td>Ch4</td></tr>
+              <tr><td><span class="en">View Expansion / Materialized View / Updatable View</span></td><td>视图展开 / 物化视图 / 可更新视图</td><td>Ch4</td></tr>
+              <tr><td><span class="en">Cascading Actions (on delete cascade / set null)</span></td><td>级联动作（级联删除 / 置空）</td><td>Ch4</td></tr>
+              <tr><td><span class="en">Authorization / Privilege / Role / Grant Option</span></td><td>授权 / 权限 / 角色 / 转授权选项</td><td>Ch4</td></tr>
+              <tr><td><span class="en">Trigger / Recursive Query / Rollup / Cube / SQL Injection</span></td><td>触发器 / 递归查询 / 上卷 / 立方体 / SQL注入</td><td>Ch5</td></tr>
+              <tr><td><span class="en">Selection (σ) / Projection (Π) / Rename (ρ) / Division (÷)</span></td><td>选择 / 投影 / 更名 / 除法</td><td>Ch6</td></tr>
+              <tr><td><span class="en">Entity Set / Relationship Set / Mapping Cardinality</span></td><td>实体集 / 联系集 / 映射基数</td><td>Ch7</td></tr>
+              <tr><td><span class="en">Total vs. Partial Participation</span></td><td>全参与（双线）vs 部分参与（单线）</td><td>Ch7</td></tr>
+              <tr><td><span class="en">Weak Entity Set / Identifying Entity / Discriminator</span></td><td>弱实体集 / 标识实体 / 分辨符（虚下划线）</td><td>Ch7</td></tr>
+              <tr><td><span class="en">Composite / Multivalued / Derived Attribute</span></td><td>复合 / 多值 / 派生属性</td><td>Ch7</td></tr>
+              <tr><td><span class="en">Specialization / Generalization / Disjoint / Aggregation</span></td><td>特化 / 概化 / 不相交 / 聚集</td><td>Ch7</td></tr>
+              <tr><td><span class="en">Functional Dependency (FD) / Trivial FD / Attribute Closure</span></td><td>函数依赖 / 平凡依赖 / 属性闭包</td><td>Ch8</td></tr>
+              <tr><td><span class="en">Armstrong's Axioms (Reflexivity, Augmentation, Transitivity)</span></td><td>Armstrong 公理（自反、增补、传递）</td><td>Ch8</td></tr>
+              <tr><td><span class="en">Canonical Cover / Extraneous Attribute</span></td><td>正则覆盖 <span class="math">F<sub>c</sub></span> / 冗余属性</td><td>Ch8</td></tr>
+              <tr><td><span class="en">Lossless-Join / Dependency-Preserving Decomposition</span></td><td>无损连接分解 / 保持依赖分解</td><td>Ch8</td></tr>
+              <tr><td><span class="en">Prime Attribute / Partial Dependency / Transitive Dependency</span></td><td>主属性 / 部分依赖 / 传递依赖</td><td>Ch8</td></tr>
+              <tr><td><span class="en">Multivalued Dependency (MVD) / 4NF</span></td><td>多值依赖 / 第四范式</td><td>Ch8</td></tr>
+              <tr><td><span class="en">Seek Time / Rotational Latency / Block Transfer</span></td><td>寻道时间 / 旋转延迟 / 块传输</td><td>Ch10</td></tr>
+              <tr><td><span class="en">Slotted-Page Structure / Free List / Pinned Block</span></td><td>分槽页结构 / 空闲链表 / 钉住块</td><td>Ch10</td></tr>
+              <tr><td><span class="en">Clustering (Primary) vs. Secondary / Dense vs. Sparse Index</span></td><td>聚集(主)索引 vs 辅助索引 / 稠密 vs 稀疏索引</td><td>Ch11</td></tr>
+              <tr><td><span class="en">B+-Tree / Search Key / Bucket Overflow / Static Hashing</span></td><td>B+ 树 / 搜索码 / 桶溢出 / 静态散列</td><td>Ch11</td></tr>
+              <tr><td><span class="en">External Sort-Merge / Initial Runs / Merge Passes</span></td><td>外部归并排序 / 初始归并段 / 归并趟数</td><td>Ch12</td></tr>
+              <tr><td><span class="en">Block Nested-Loop Join / Indexed NLJ / Merge-Join / Hash-Join</span></td><td>块嵌套循环 / 索引嵌套 / 归并 / 散列连接</td><td>Ch12</td></tr>
+              <tr><td><span class="en">Materialization vs. Pipelining (Demand- vs. Producer-driven)</span></td><td>物化 vs 流水线（拉模式 vs 推模式）</td><td>Ch12</td></tr>
+              <tr><td><span class="en">Equivalence Rules / Selectivity / Equi-depth Histogram</span></td><td>等价规则 / 选择率 / 等深直方图</td><td>Ch13</td></tr>
+              <tr><td><span class="en">Left-Deep Join Tree / Heuristic Optimization</span></td><td>左深连接树 / 启发式优化</td><td>Ch13</td></tr>
+              <tr><td><span class="en">Atomicity / Consistency / Isolation / Durability (ACID)</span></td><td>原子性 / 一致性 / 隔离性 / 持久性</td><td>Ch14</td></tr>
+              <tr><td><span class="en">Conflict Serializability / Precedence Graph / Topological Sort</span></td><td>冲突可串行化 / 前驱图 / 拓扑排序</td><td>Ch14</td></tr>
+              <tr><td><span class="en">Recoverable / Cascadeless Schedule / Isolation Level</span></td><td>可恢复 / 无级联调度 / 隔离级别</td><td>Ch14</td></tr>
+              <tr><td><span class="en">Two-Phase Locking (2PL) / Lock Point / Strict &amp; Rigorous 2PL</span></td><td>两阶段封锁 / 锁点 / 严格与强严格 2PL</td><td>Ch15</td></tr>
+              <tr><td><span class="en">Deadlock Prevention (Wait-Die / Wound-Wait) / Wait-for Graph</span></td><td>死锁预防（老等少死 / 老杀少等）/ 等待图</td><td>Ch15</td></tr>
+              <tr><td><span class="en">Starvation / Multiple Granularity / Intention Lock (IS/IX/SIX)</span></td><td>饥饿(饿死) / 多粒度 / 意向锁</td><td>Ch15</td></tr>
+              <tr><td><span class="en">Volatile / Nonvolatile / Stable Storage / Fail-Stop</span></td><td>易失 / 非易失 / 稳定存储 / 故障停止假设</td><td>Ch16</td></tr>
+              <tr><td><span class="en">Write-Ahead Logging (WAL) / Deferred vs. Immediate Modification</span></td><td>先写日志规则 / 延迟 vs 立即修改</td><td>Ch16</td></tr>
+              <tr><td><span class="en">Checkpoint / Compensation Log Record (CLR) / Idempotent</span></td><td>检查点 / 补偿日志记录 / 幂等性</td><td>Ch16</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="page-footer-nav">
+        <a class="footer-link" href="module5-txn-recovery.html">← 上一模块：事务、并发控制与恢复</a>
+        <a class="footer-link" href="index.html">返回复习总览首页 →</a>
+      </div>
+    </main>
+  </div>
+
+  <div class="search-backdrop" id="searchBackdrop">
+    <div class="search-modal">
+      <div class="search-input-wrap">
+        <span>🔍</span>
+        <input id="searchInput" type="text" placeholder="搜索知识点、英文术语（如 BCNF / 2PL）或习题号（如 8.1）...">
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

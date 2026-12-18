@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模块四：存储、索引与查询优化 (Ch10–Ch13) · 数据库系统复习笔记</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="btn-icon menu-toggle" id="menuToggle">☰ 目录</button>
+      <a class="topbar-brand" href="index.html">
+        <span class="brand-badge">DB EXAM</span>
+        <span>数据库系统复习站</span>
+      </a>
+    </div>
+    <nav class="topbar-nav">
+      <a href="index.html">总览</a>
+      <a href="module1-basics.html">一·基础模型</a>
+      <a href="module2-query.html">二·SQL与代数</a>
+      <a href="module3-design.html">三·ER与范式</a>
+      <a href="module4-storage-query.html" class="active">四·索引与优化</a>
+      <a href="module5-txn-recovery.html">五·事务与恢复</a>
+      <a href="cheatsheet.html">考前速查</a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="btn-icon" id="searchOpenBtn">🔍 搜索 <span class="kbd">Ctrl K</span></button>
+      <button class="btn-icon" id="themeToggle">🌙 夜间</button>
+      <button class="btn-icon" id="printWithAns">🖨️ 打印</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-title">Chapter 10 · 存储与文件</div>
+      <ul class="toc-list">
+        <li><a href="#ch10">Ch10 存储与文件结构</a></li>
+        <li><a href="#ch10-disk" class="toc-sub">磁盘 I/O 与缓冲区管理</a></li>
+        <li><a href="#ch10-records" class="toc-sub">定长/变长记录与分槽页</a></li>
+        <li><a href="#ch10-ex" class="toc-sub">📝 Ch10 课后习题</a></li>
+      </ul>
+      <div class="sidebar-title">Chapter 11 · 索引与散列</div>
+      <ul class="toc-list">
+        <li><a href="#ch11">Ch11 索引与散列</a></li>
+        <li><a href="#ch11-ordered" class="toc-sub">主/辅助、稠密/稀疏索引</a></li>
+        <li><a href="#ch11-bplus" class="toc-sub">B+ 树结构、查找与插入分裂</a></li>
+        <li><a href="#ch11-hash" class="toc-sub">散列索引 vs 有序索引</a></li>
+        <li><a href="#ch11-ex" class="toc-sub">📝 Ch11 课后习题</a></li>
+      </ul>
+      <div class="sidebar-title">Chapter 12 · 查询处理</div>
+      <ul class="toc-list">
+        <li><a href="#ch12">Ch12 查询处理与代价估算</a></li>
+        <li><a href="#ch12-sel" class="toc-sub">选择算法 A1–A6 代价表</a></li>
+        <li><a href="#ch12-sort-join" class="toc-sub">外排序与五大 Join 代价</a></li>
+        <li><a href="#ch12-ex" class="toc-sub">📝 Ch12 课后习题</a></li>
+      </ul>
+      <div class="sidebar-title">Chapter 13 · 查询优化</div>
+      <ul class="toc-list">
+        <li><a href="#ch13">Ch13 查询优化</a></li>
+        <li><a href="#ch13-equiv" class="toc-sub">等价变换规则与反例</a></li>
+        <li><a href="#ch13-size" class="toc-sub">选择率、连接大小与左深树</a></li>
+        <li><a href="#ch13-ex" class="toc-sub">📝 Ch13 课后习题</a></li>
+      </ul>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-hero">
+        <div class="eyebrow">Module 4 · Storage, B+-Trees, Query Processing &amp; Optimization</div>
+        <h1>模块四：存储、索引与查询优化 (Ch10–Ch13)</h1>
+        <p>硬核画图与计算题集中区：覆盖 B+ 树构建/插入分裂、外排序归并、五大 Join 算法 I/O 代价公式、关系代数等价优化与连接大小估算。</p>
+        <div class="hero-meta">
+          <span class="tag core">📘 PPT: ch10-li ~ ch13-li.ppt</span>
+          <span class="tag hot">🔥 必考计算/画图：B+树插入 / Join 代价 / V(A,r) 估算</span>
+          <span class="tag prof">🎯 老师提示：B+树删除/Hash-Join 了解；递归划分不太可能考</span>
+        </div>
+      </div>
+
+      <!-- ==================== CHAPTER 10 ==================== -->
+      <section class="chapter-block" id="ch10">
+        <h2>
+          <span>Chapter 10: Storage and File Structure（存储与文件结构）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-10">○ 标记本章状态</button>
+        </h2>
+
+        <h3 id="ch10-disk">10.1 磁盘访问模型与缓冲区管理（Disk &amp; Buffer Manager）</h3>
+        <div class="callout prof">
+          <div class="callout-title">🎯 老师 PPT 课堂小结（ch10-li.ppt Slide 9）</div>
+          <ul>
+            <li><b>最小单位区分（高频选择/填空）</b>：
+              <ul>
+                <li>磁头与磁盘读写最小单位 = <b>扇区 (<span class="en">Sector</span>)</b>；</li>
+                <li>内存与磁盘交换信息最小单位 = <b>块 (<span class="en">Block / Page</span>)</b>，1 block = 多个连续 sector。</li>
+              </ul>
+            </li>
+            <li><b>磁盘访问时间 (<span class="en">Access Time</span>)</b> = 寻道时间 (<span class="en">Seek Time</span>) + 旋转延迟 (<span class="en">Rotational Latency</span>，平均半圈) + 传输时间 (<span class="en">Data-Transfer Time</span>)。</li>
+            <li><b>数据库代价只关注两项</b>：<b>寻道次数 (<span class="en">Seeks</span>)</b> 与 <b>传输块数 (<span class="en">Block Transfers</span>)</b>。
+              <br>例：依次访问块 <span class="math">B<sub>1</sub>, B<sub>2</sub></span>：若相邻则寻道 <b>1 次</b>，不相邻寻道 <b>2 次</b>；传输块数<b>无论是否相邻都是 2</b>！
+            </li>
+          </ul>
+        </div>
+        <ul>
+          <li><b>缓冲区替换策略 (<span class="en">Buffer-Replacement Policies</span>)</b>：
+            <ul>
+              <li>OS 常用 <b>LRU</b>（最近最少使用），但在数据库的<b>嵌套循环连接 (<span class="en">Nested-Loop Join</span>)</b> 中，内表每次从头顺序扫一遍，LRU 会导致<b>0% 命中率（每次都淘汰即将马上用到的块）</b>！</li>
+              <li>此时应采用 <b>MRU</b>（最近最多使用）或 <b>Toss-Immediate</b>（用完即丢）策略，并用 <b>Pinned Block（钉住块）</b> 禁止正在使用的块被写回磁盘。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h3 id="ch10-records">10.2 记录与文件组织（Records &amp; Slotted-Page）</h3>
+        <ul>
+          <li><b>定长记录 (<span class="en">Fixed-Length Records</span>)</b>：删除记录有三种方法：① 后续记录全部前移（开销大）；② 最后一条记录移至空位（破坏顺序）；③ <b>空闲链表 (<span class="en">Free List</span>)</b>（文件头存第一个空槽指针，空槽内串接下一个空槽，推荐！）。</li>
+          <li><b>变长记录 (<span class="en">Variable-Length Records</span>)</b>：定长字段放前面，变长字段用 <code>(offset, length)</code> 指针 + <code>null bitmap</code> 存后面。</li>
+          <li><b>分槽页结构 (<span class="en">Slotted-Page Structure</span>，高频考点！)</b>：
+            <ul>
+              <li>页头存放条目数、空闲区末尾指针及槽数组（每项记录对应记录的 <code>size + location</code>）；记录本身从页尾往页头生长。</li>
+              <li><b>最大优点</b>：外部指针（如索引）只指向 <b><code>(页号, 槽号 Slot ID)</code></b>，不直接指向物理字节偏移；因此页内删除或紧缩移动记录时，只需更新页头槽数组，<b>外部指针完全无需修改</b>！</li>
+            </ul>
+          </li>
+          <li><b>文件组织</b>：堆文件 (<span class="en">Heap</span>)、顺序文件 (<span class="en">Sequential</span>，按搜索码排序+指针链维护顺序)、散列文件 (<span class="en">Hashing</span>)、<b>多表聚簇 (<span class="en">Multitable Clustering</span>)</b>（把常连接的父子表元组交错存在同一块中，加速连接但拖慢单表扫描）。</li>
+        </ul>
+
+        <h3 id="ch10-ex">📝 Chapter 10 课后习题自测</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-10-4" data-id="ex-10.4">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 10.4</span>
+              <span class="ex-title">定长记录删除三种方式的权衡比较</span>
+              <span class="tag light">Practice Exercise</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Compare the three methods for deleting a record from a fixed-length record file: (a) shift subsequent records up, (b) move last record to deleted slot, (c) use a free list.</div>
+            <div class="ex-cn">中文题意：对比定长记录文件删除操作的三种实现方式优缺点。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <ul>
+                <li>(a) 后续全前移：保持物理顺序，但移动记录最多、磁盘 I/O 开销最大。</li>
+                <li>(b) 末尾补位：只需移动 1 条记录，但会破坏文件原有排序且需更新指向末尾记录的外部指针。</li>
+                <li>(c) 空闲链表 (Free List)：不移动任何记录、不破坏顺序，但需要额外维护链表指针，长期删除会产生空洞需定期重组紧缩。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CHAPTER 11 ==================== -->
+      <section class="chapter-block" id="ch11">
+        <h2>
+          <span>Chapter 11: Indexing and Hashing（索引与散列 · ch11-li）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-11">○ 标记本章状态</button>
+        </h2>
+
+        <h3 id="ch11-ordered">11.1 有序索引核心辨析（Primary vs Secondary / Dense vs Sparse）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>维度</th><th>概念对比</th><th>核心特征与考试必考规则</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>物理顺序关系</b></td>
+                <td><b>主索引 / 聚集索引</b> (<span class="en">Primary / Clustering Index</span>)<br>vs<br><b>辅助索引 / 非聚集索引</b> (<span class="en">Secondary Index</span>)</td>
+                <td>
+                  • <b>主索引</b>：索引搜索码顺序与数据文件<b>物理存储顺序一致</b>。一张表<b>最多只能有 1 个主索引</b>（Ex 11.2）！课堂注：主索引搜索码<b>不一定是主键</b>，若非主键也可指向首个匹配块或用桶。<br>
+                  • <b>辅助索引</b>：索引顺序与物理存储顺序不一致，允许建多个；指向相同搜索码的多条记录需通过<b>桶 (<span class="en">Bucket</span>)</b> 间接寻址。
+                </td>
+              </tr>
+              <tr>
+                <td><b>索引项密度</b></td>
+                <td><b>稠密索引</b> (<span class="en">Dense Index</span>)<br>vs<br><b>稀疏索引</b> (<span class="en">Sparse Index</span>)</td>
+                <td>
+                  • <b>稠密索引</b>：每个搜索码值都有索引项（定位快、不读数据块即可知记录是否存在，但占空间大、维护开销高）。<br>
+                  • <b>稀疏索引</b>：只为部分搜索码（如每个数据块第一条记录）建索引项（省空间、更新快，但查找需先找 ≤ <span class="math">K</span> 的最大索引项再块内顺序扫描）。<br>
+                  • ⚠️ <b>必考铁律：辅助索引必须是稠密索引！（绝对不能是稀疏索引）</b>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ch11-bplus">11.2 B+ 树索引（必考计算与画图！）</h3>
+        <div class="callout algo">
+          <div class="callout-title">📐 必背：阶数（指针数）为 <span class="math">n</span> 的 B+ 树节点容量表</div>
+          <div class="table-wrap" style="margin:8px 0 4px;">
+            <table>
+              <thead>
+                <tr><th>节点类型</th><th>最少指针数</th><th>最多指针数</th><th>最少搜索码数 (Keys)</th><th>最多搜索码数 (Keys)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><b>根节点 (<span class="en">Root</span>)</b>（非叶）</td><td>2</td><td><span class="math">n</span></td><td>1</td><td><span class="math">n - 1</span></td></tr>
+                <tr><td><b>内部非叶节点 (<span class="en">Non-Leaf</span>)</b></td><td><span class="math">⌈ n / 2 ⌉</span></td><td><span class="math">n</span></td><td><span class="math">⌈ n / 2 ⌉ - 1</span></td><td><span class="math">n - 1</span></td></tr>
+                <tr><td><b>叶节点 (<span class="en">Leaf</span>)</b></td><td><span class="math">⌈ (n-1)/2 ⌉</span> (+1 兄弟指针)</td><td><span class="math">n-1</span> (+1 兄弟指针)</td><td><span class="math">⌈ (n-1)/2 ⌉</span></td><td><span class="math">n - 1</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:8px;"><b>关键性质</b>：① 所有叶节点在<b>同一层</b>（完全平衡）；② 叶节点用 <span class="math">P<sub>n</sub></span> 指针按序串成链表，极利于<b>范围查询</b>；③ 若有 <span class="math">K</span> 个不同搜索码，树高 <span class="math">h ≤ ⌈ log<sub>⌈ n/2 ⌉</sub>(K) ⌉</span>。</p>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 740 195" width="740" height="195" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="bparr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+              </marker>
+            </defs>
+            <!-- Root -->
+            <rect x="275" y="14" width="190" height="36" rx="5" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+            <line x1="305" y1="14" x2="305" y2="50" stroke="#93c5fd"/>
+            <line x1="355" y1="14" x2="355" y2="50" stroke="#93c5fd"/>
+            <line x1="385" y1="14" x2="385" y2="50" stroke="#93c5fd"/>
+            <line x1="435" y1="14" x2="435" y2="50" stroke="#93c5fd"/>
+            <text x="290" y="36" text-anchor="middle" font-size="11" fill="#1d4ed8">P₁</text>
+            <text x="330" y="37" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">7</text>
+            <text x="370" y="36" text-anchor="middle" font-size="11" fill="#1d4ed8">P₂</text>
+            <text x="410" y="37" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">19</text>
+            <text x="450" y="36" text-anchor="middle" font-size="11" fill="#1d4ed8">P₃</text>
+
+            <!-- Search rule label -->
+            <text x="140" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">内部节点路由规则：</text>
+            <text x="140" y="53" text-anchor="middle" font-size="11" fill="#64748b">P₁ &lt; K₁ ≤ P₂ &lt; K₂ ≤ P₃</text>
+
+            <!-- Arrows from root to leaves -->
+            <line x1="290" y1="50" x2="145" y2="108" stroke="#2563eb" stroke-width="1.6" marker-end="url(#bparr)"/>
+            <line x1="370" y1="50" x2="370" y2="108" stroke="#2563eb" stroke-width="1.6" marker-end="url(#bparr)"/>
+            <line x1="450" y1="50" x2="595" y2="108" stroke="#2563eb" stroke-width="1.6" marker-end="url(#bparr)"/>
+
+            <!-- Leaf 1 -->
+            <rect x="40" y="110" width="185" height="36" rx="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+            <text x="122" y="133" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">2  |  3  |  5</text>
+            <line x1="196" y1="110" x2="196" y2="146" stroke="#6ee7b7"/>
+            <text x="210" y="132" text-anchor="middle" font-size="10.5" fill="#059669">→</text>
+
+            <!-- Leaf 2 -->
+            <rect x="275" y="110" width="190" height="36" rx="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+            <text x="357" y="133" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">7  |  11  |  17</text>
+            <line x1="436" y1="110" x2="436" y2="146" stroke="#6ee7b7"/>
+            <text x="450" y="132" text-anchor="middle" font-size="10.5" fill="#059669">→</text>
+
+            <!-- Leaf 3 -->
+            <rect x="515" y="110" width="195" height="36" rx="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+            <text x="598" y="133" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">19  |  23  |  29  |  31</text>
+
+            <!-- Sibling arrows -->
+            <line x1="225" y1="128" x2="272" y2="128" stroke="#059669" stroke-width="1.8" marker-end="url(#bparr)"/>
+            <line x1="465" y1="128" x2="512" y2="128" stroke="#059669" stroke-width="1.8" marker-end="url(#bparr)"/>
+
+            <!-- Split comparison note -->
+            <rect x="40" y="160" width="670" height="28" rx="6" fill="#fffbeb" stroke="#fcd34d"/>
+            <text x="375" y="178" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b45309">🔥 分裂核心口诀：叶节点分裂 → 右半最小键【复制 Copy】到父节点（保留在叶）；非叶节点分裂 → 中间键【上移 Push】到父节点（不留在原层）！</text>
+          </svg>
+          <div class="diagram-caption">图 11.1 Ex 11.3(b) 阶数 n = 6 的 B+ 树实例（教材约定：左子树 &lt; K，右子树 ≥ K；左半放 ⌈n/2⌉ 个元素）</div>
+        </div>
+
+        <div class="callout prof">
+          <div class="callout-title">🎯 老师 PPT 重点标注（ch11-li.ppt）</div>
+          <ul>
+            <li><b>B+ 树插入分裂精确分配（Silberschatz 第 6 版约定）</b>：
+              <ul>
+                <li>叶节点满（放入新键后共 <span class="math">n</span> 个键）：左叶保留前 <span class="math">⌈ n/2 ⌉</span> 个，右叶拿走剩余的，将<b>右叶第一个键（最小键）复制</b>插入父节点。</li>
+                <li>非叶节点满（放入新指针后共 <span class="math">n+1</span> 个指针、<span class="math">n</span> 个键）：左节点保留前 <span class="math">⌈ (n+1)/2 ⌉</span> 个指针，中间那个键<b>上移</b>给父节点，右节点拿走剩余指针与键。</li>
+              </ul>
+            </li>
+            <li><b>B+ 树删除（Slide 48）</b>：老师专门标注了 <b><code>Updates on B+-Trees: Deletion 了解</code></b>（理解核心思路：删后少于下限时先尝试向兄弟借键重新分布 Redistribute，借不了就合并 Coalesce）。</li>
+          </ul>
+        </div>
+
+        <h3 id="ch11-hash">11.3 静态散列（Static Hashing）vs 有序索引</h3>
+        <ul>
+          <li><b>散列溢出 (<span class="en">Bucket Overflow</span>)</b> 原因：桶数不足或数据倾斜 (<span class="en">Skew</span>)。解决方法：<b>闭地址法（溢出桶链 <span class="en">Overflow Chaining</span>，数据库最常用）</b> vs 开地址法（线性探测，删除麻烦，数据库少用）。</li>
+          <li><b>静态散列缺点</b>：桶数固定，数据增长后性能急剧下降，需昂贵的全局重构（动态散列如 Extendable Hashing 解决此问题）。</li>
+          <li><b>选型对比</b>：等值查询（<code>A = v</code>）→ <b>Hash 索引</b> <span class="math">O(1)</span> 最快；<b>范围查询（<code>v1 ≤ A ≤ v2</code>）与前缀/排序查询</b> → <b>必须用 B+ 树</b>（Hash 完全不支持范围查询！）。</li>
+        </ul>
+
+        <h3 id="ch11-ex">📝 Chapter 11 课后习题自测</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-11-1" data-id="ex-11.1">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 11.1 &amp; 11.2</span>
+              <span class="ex-title">为什么不能给每个属性建索引？能否建两个主索引？</span>
+              <span class="tag hot">高频简答</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">(11.1) Why is it not desirable to maintain an index on every attribute of every relation?<br>(11.2) Is it possible in general to have two primary indices on the same relation for different search keys? Explain.</div>
+            <div class="ex-cn">中文题意：简述不给所有属性建索引的原因，以及一张表能否同时拥有两个不同搜索码的主索引。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>(11.1)</b> ① 每次插入、删除及更新非主码列时，所有相关索引都必须同步更新，带来额外 CPU 和磁盘 I/O 开销；② 占用大量额外磁盘空间；③ 边际收益递减。</p>
+              <p><b>(11.2)</b> <b>一般不可能 (No)</b>。主索引要求数据记录按搜索码的物理顺序排列，同一份数据文件不可能同时按两个不同的属性顺序物理存储（除非把整张表冗余存两份，维护代价过高）。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-11-3" data-id="ex-11.3">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 11.3 &amp; 11.4</span>
+              <span class="ex-title">按升序构造 B+ 树 (n=4, 6, 8) 并执行插入 9, 10, 8</span>
+              <span class="tag hot">必刷画图母题</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Construct a B+-tree for the set of key values <code>(2, 3, 5, 7, 11, 17, 19, 23, 29, 31)</code> assuming each node holds at most <code>n = 4</code> pointers (3 keys). Then show the tree after inserting <code>9</code>, then <code>10</code>, then <code>8</code>.</div>
+            <div class="ex-cn">中文题意：对质数序列依次插入构造 n=4（每节点最多 3 个键、4 个指针）的 B+ 树，再依次插入 9、10、8。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>初始构造完毕（n = 4，叶节点分裂时左留 <span class="math">⌈ 4/2 ⌉ = 2</span> 个，右拿 2 个，右首复制上推）</b>：</p>
+              <ul>
+                <li><b>Root</b>：<code>[19]</code></li>
+                <li><b>第 2 层（内部节点）</b>：<code>[5 | 11]</code>（左子树）、<code>[29]</code>（右子树）</li>
+                <li><b>叶节点链表</b>：<code>[2, 3] → [5, 7] → [11, 17] → [19, 23] → [29, 31]</code></li>
+              </ul>
+              <p><b>依次插入 9, 10, 8 的演变：</b></p>
+              <ol>
+                <li><b>Insert 9</b>：进入 <code>[5, 7]</code> → 变 <code>[5, 7, 9]</code>（未满，直接插入）。</li>
+                <li><b>Insert 10</b>：进入 <code>[5, 7, 9]</code> 溢出（4 键）→ 拆为 <code>[5, 7]</code> 与 <code>[9, 10]</code>，复制 <b>9</b> 到父节点 <code>[5 | 11]</code> → 父节点变为 <code>[5 | 9 | 11]</code>（恰满 3 键，不分裂）。</li>
+                <li><b>Insert 8</b>：进入 <code>[5, 7]</code> → 变 <code>[5, 7, 8]</code>（未满，直接插入）。</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CHAPTER 12 ==================== -->
+      <section class="chapter-block" id="ch12">
+        <h2>
+          <span>Chapter 12: Query Processing（查询处理与 I/O 代价 · ch12-li）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-12">○ 标记本章状态</button>
+        </h2>
+
+        <h3 id="ch12-sel">12.1 查询处理三步与选择算法 A1–A6 代价速查表</h3>
+        <p>查询处理三步骤：<b>① Parsing and translation</b>（语法解析转关系代数）→ <b>② Optimization</b>（选最优执行计划）→ <b>③ Evaluation</b>（执行引擎求值）。记 <span class="math">t<sub>T</sub></span> = 传 1 块时间，<span class="math">t<sub>S</sub></span> = 寻道 1 次时间，<span class="math">b<sub>r</sub></span> = 表 <span class="math">r</span> 块数，<span class="math">h</span> = B+ 树高。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>算法</th><th>适用场景</th><th>块传输 (Transfers)</th><th>寻道次数 (Seeks)</th><th>总代价公式（PPT 原式）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>A1</b> 线性扫描</td><td>无索引（一般属性 / 候选码等值平均）</td><td><span class="math">b<sub>r</sub></span>（码平均 <span class="math">b<sub>r</sub>/2</span>）</td><td>1</td><td><span class="math">b<sub>r</sub> · t<sub>T</sub> + t<sub>S</sub></span></td></tr>
+              <tr><td><b>A2</b> 主索引等值（码）</td><td>主索引 + 候选码等值</td><td><span class="math">h + 1</span></td><td><span class="math">h + 1</span></td><td><span class="math">(h + 1)(t<sub>T</sub> + t<sub>S</sub>)</span></td></tr>
+              <tr><td><b>A3</b> 主索引等值（非码）</td><td>主索引 + 非码等值（占连续 <span class="math">b</span> 块）</td><td><span class="math">h + b</span></td><td><span class="math">h + 1</span></td><td><span class="math">h(t<sub>T</sub> + t<sub>S</sub>) + t<sub>S</sub> + b · t<sub>T</sub></span></td></tr>
+              <tr><td><b>A4</b> 辅助索引等值</td><td>辅助索引 + 码（1条）/ 非码（<span class="math">n</span> 条）</td><td><span class="math">h + 1</span> / <span class="math">h + n</span></td><td><span class="math">h + 1</span> / <span class="math">h + n</span></td><td><span class="math">(h + n)(t<sub>T</sub> + t<sub>S</sub>)</span>（可能极贵！）</td></tr>
+              <tr><td><b>A5</b> 主索引比较</td><td><span class="math">A ≥ v</span> 用索引定位后顺序扫 <span class="math">b</span> 块；<span class="math">A ≤ v</span> 直接从头扫不用索引</td><td><span class="math">h + b</span>（对 <span class="math">≥</span>）</td><td><span class="math">h + 1</span></td><td><span class="math">h(t<sub>T</sub> + t<sub>S</sub>) + t<sub>S</sub> + b · t<sub>T</sub></span></td></tr>
+              <tr><td><b>A6</b> 辅助索引比较</td><td><span class="math">A ≥ v</span> 定位叶节点后扫叶链表逐条取记录</td><td>最坏 <span class="math">h + n</span></td><td>最坏 <span class="math">h + n</span></td><td><span class="math">(h + n)(t<sub>T</sub> + t<sub>S</sub>)</span>（若 <span class="math">n</span> 大不如线性扫）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ch12-sort-join">12.2 外部归并排序（External Sort-Merge）与五大 Join 算法代价</h3>
+        <div class="callout algo">
+          <div class="callout-title">📐 必背公式：外部归并排序（内存 <span class="math">M</span> 块，关系共 <span class="math">b<sub>r</sub></span> 块）</div>
+          <ul>
+            <li><b>阶段 1（生成初始有序归并段 Runs）</b>：每段占 <span class="math">M</span> 块，共产生 <span class="math">N = ⌈ b<sub>r</sub> / M ⌉</span> 个初始段（读写各 <span class="math">b<sub>r</sub></span> 块，寻道 <span class="math">2⌈ b<sub>r</sub> / M ⌉</span>）。</li>
+            <li><b>阶段 2（多路归并 Merge）</b>：若每次每段留 1 块缓冲，最多可做 <span class="math">(M - 1)</span> 路归并，共需归并趟数 = <b><span class="math">⌈ log<sub>M-1</sub>(b<sub>r</sub> / M) ⌉</span></b>。</li>
+            <li><b>总块传输次数</b>：不含写出最终结果 = <b><span class="math">b<sub>r</sub> (2⌈ log<sub>M-1</sub>(b<sub>r</sub> / M) ⌉ + 1)</span></b>；若包含写出最终排序结果，末尾 <span class="math">+1</span> 变为 <b><span class="math">+2</span></b>！</li>
+          </ul>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>连接算法 (<span class="math">r ⋈ s</span>，外层 <span class="math">r</span>，内层 <span class="math">s</span>)</th><th>适用条件</th><th>最坏情况（内存极小）</th><th>最优 / 通用内存 <span class="math">M</span> 块优化</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Nested-Loop Join</b><br>嵌套循环连接（元组级）</td>
+                <td>任意连接（含 <span class="math">θ</span> 连接）</td>
+                <td>传输：<span class="math">n<sub>r</sub> · b<sub>s</sub> + b<sub>r</sub></span><br>寻道：<span class="math">n<sub>r</sub> + b<sub>r</sub></span></td>
+                <td>若小表能全放进内存：<span class="math">b<sub>r</sub> + b<sub>s</sub></span> 传输 + 2 次寻道（小表放内层）。</td>
+              </tr>
+              <tr>
+                <td><b>Block Nested-Loop Join</b><br>块嵌套循环连接（🔥必考）</td>
+                <td>任意连接</td>
+                <td>传输：<span class="math">b<sub>r</sub> · b<sub>s</sub> + b<sub>r</sub></span><br>寻道：<span class="math">2 b<sub>r</sub></span></td>
+                <td>用 <span class="math">M-2</span> 块读外层 <span class="math">r</span>：<br>传输：<b><span class="math">⌈ b<sub>r</sub> / (M-2) ⌉ · b<sub>s</sub> + b<sub>r</sub></span></b><br>寻道：<span class="math">2⌈ b<sub>r</sub> / (M-2) ⌉</span>（<b>把块数少的小表放外层!</b>）</td>
+              </tr>
+              <tr>
+                <td><b>Indexed NLJ</b><br>索引嵌套循环连接</td>
+                <td>等值/自然连接，内层 <span class="math">s</span> 有索引</td>
+                <td colspan="2">Cost = <b><span class="math">b<sub>r</sub>(t<sub>T</sub> + t<sub>S</sub>) + n<sub>r</sub> · c</span></b>（<span class="math">c</span> 为在 <span class="math">s</span> 上做一次索引选择的代价；选元组数 <span class="math">n<sub>r</sub></span> 更少的作外层）。</td>
+              </tr>
+              <tr>
+                <td><b>Merge-Join</b><br>归并连接（🔥必考）</td>
+                <td>仅等值/自然连接</td>
+                <td colspan="2">已排好序时仅需归并代价：<b><span class="math">b<sub>r</sub> + b<sub>s</sub></span> 传输</b> + <span class="math">⌈ b<sub>r</sub>/b<sub>b</sub> ⌉ + ⌈ b<sub>s</sub>/b<sub>b</sub> ⌉</span> 寻道；未排序需加上两表外部排序代价！</td>
+              </tr>
+              <tr>
+                <td><b>Hash-Join</b><br>散列连接 <span class="tag prof">课堂:了解</span></td>
+                <td>仅等值/自然连接</td>
+                <td colspan="2">无需递归划分时（老师注：<b>不太可能考递归划分</b>）：<br>传输：<b><span class="math">3(b<sub>r</sub> + b<sub>s</sub>)</span></b>（读1写1再读1）；寻道：<span class="math">2(⌈ b<sub>r</sub>/b<sub>b</sub> ⌉ + ⌈ b<sub>s</sub>/b<sub>b</sub> ⌉)</span>；小表作 build input。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p><b>表达式求值方式</b>：<b>物化 (<span class="en">Materialization</span>)</b> 把每步中间结果写盘再给上层读（总可行但 I/O 高）；<b>流水线 (<span class="en">Pipelining</span>)</b> 将多个运算符连接起来边算边传（分 <b>Demand-driven / Lazy 拉模式</b> 迭代器 <code>open/next/close</code> 与 <b>Producer-driven / Eager 推模式</b>），大幅减少中间 I/O，但排序等阻塞操作无法纯流水线。</p>
+
+        <h3 id="ch12-ex">📝 Chapter 12 课后习题自测</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-12-3" data-id="ex-12.3">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 12.3</span>
+              <span class="ex-title">四大 Join 策略 I/O 代价综合计算</span>
+              <span class="tag hot">必刷计算母题</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Given <code>r1(A,B,C)</code> (20,000 tuples, 25 tuples/block) and <code>r2(C,D,E)</code> (45,000 tuples, 30 tuples/block), estimate block transfers for <code>r1 ⋈ r2</code> using: (a) Nested-loop join, (b) Block nested-loop join (with M memory blocks), (c) Merge join (unsorted), (d) Hash join (no recursive partitioning).</div>
+            <div class="ex-cn">中文题意：先算两表块数，再用四种 Join 算法分别计算块传输次数。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>预处理</b>：<span class="math">b<sub>r1</sub> = 20000 / 25 = <strong>800</strong></span> 块，<span class="math">b<sub>r2</sub> = 45000 / 30 = <strong>1500</strong></span> 块。</p>
+              <ul>
+                <li><b>(a) Nested-Loop Join</b>（<span class="math">r<sub>1</sub></span> 作外层更省）：<span class="math">n<sub>r1</sub> · b<sub>r2</sub> + b<sub>r1</sub> = 20000 × 1500 + 800 = <strong>30,000,800</strong></span> 块（若 <span class="math">r<sub>2</sub></span> 作外层则 <span class="math">45000 × 800 + 1500 = 36,001,500</span>）。</li>
+                <li><b>(b) Block Nested-Loop Join</b>（选小块表 <span class="math">r<sub>1</sub></span> 作外层）：
+                  <br>最坏（<span class="math">M=3</span>）：<span class="math">800 × 1500 + 800 = 1,200,800</span> 块；通用内存 <span class="math">M</span> 块：<b><span class="math">⌈ 800 / (M-2) ⌉ × 1500 + 800</span></b>（教材解答若不计输出缓冲写成 <span class="math">M-1</span>）。</li>
+                <li><b>(c) Merge-Join</b>（两表初始未排序）：先排序写出 <span class="math">B<sub>s</sub> = 800(2⌈log<sub>M-1</sub>(800/M)⌉+2) + 1500(2⌈log<sub>M-1</sub>(1500/M)⌉+2)</span>，再加归并读入 <b><span class="math">+ 800 + 1500</span></b>。</li>
+                <li><b>(d) Hash-Join</b>（无需递归划分）：<span class="math">3(b<sub>r1</sub> + b<sub>r2</sub>) = 3 × (800 + 1500) = <strong>6,900</strong></span> 块！</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-12-6" data-id="ex-12.6">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 12.6 / 13.6</span>
+              <span class="ex-title">带否定 ¬ 的选择条件能否利用 B+ 树索引？</span>
+              <span class="tag light">Practice Exercise</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Given a B+-tree index on <code>building</code> of <code>department</code>, how to handle: (a) <code>σ<sub>¬(building &lt; 'Watson')</sub></code>; (b) <code>σ<sub>¬(building = 'Watson')</sub></code>; (c) <code>σ<sub>¬(building &lt; 'Watson' ∨ budget &lt; 50000)</sub></code>?</div>
+            <div class="ex-cn">中文题意：用德摩根律化简否定条件，判断哪些能用 B+ 树索引。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <ul>
+                <li>(a) 等价于 <code>building ≥ 'Watson'</code> → <b>可以用索引</b>！先定位 <code>'Watson'</code>，再沿叶链表扫到末尾。</li>
+                <li>(b) 等价于 <code>building ≠ 'Watson'</code> → 几乎匹配全表，<b>索引无用</b>，直接线性扫描！</li>
+                <li>(c) 由德摩根律等价于 <code>building ≥ 'Watson' ∧ budget ≥ 50000</code> → <b>可以用索引</b>！用 <code>building</code> 索引取出所有 <code>≥ 'Watson'</code> 的元组，再在内存中过滤 <code>budget ≥ 50000</code>。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CHAPTER 13 ==================== -->
+      <section class="chapter-block" id="ch13">
+        <h2>
+          <span>Chapter 13: Query Optimization（查询优化 · ch13-li）</span>
+          <button class="status-btn chapter-status-btn" data-id="ch-13">○ 标记本章状态</button>
+        </h2>
+
+        <h3 id="ch13-equiv">13.1 关系代数等价变换规则（Equivalence Rules）</h3>
+        <div class="callout algo">
+          <div class="callout-title">📐 高频等价规则（启发式优化两大核心：尽早选择、尽早投影！）</div>
+          <ol>
+            <li><b>选择拆分（合取级联）</b>：<span class="math">σ<sub>θ<sub>1</sub> ∧ θ<sub>2</sub></sub>(E) = σ<sub>θ<sub>1</sub></sub>(σ<sub>θ<sub>2</sub></sub>(E))</span>。</li>
+            <li><b>选择交换</b>：<span class="math">σ<sub>θ<sub>1</sub></sub>(σ<sub>θ<sub>2</sub></sub>(E)) = σ<sub>θ<sub>2</sub></sub>(σ<sub>θ<sub>1</sub></sub>(E))</span>。</li>
+            <li><b>投影级联</b>：<span class="math">Π<sub>L<sub>1</sub></sub>(Π<sub>L<sub>2</sub></sub>(…(Π<sub>L<sub>n</sub></sub>(E))…)) = Π<sub>L<sub>1</sub></sub>(E)</span>（只保留最外层投影）。</li>
+            <li><b>选择与连接合并/交换</b>：<span class="math">σ<sub>θ</sub>(E<sub>1</sub> × E<sub>2</sub>) = E<sub>1</sub> ⋈<sub>θ</sub> E<sub>2</sub></span>；自然连接与 <span class="math">θ</span>-连接满足<b>交换律</b>与<b>结合律</b>。</li>
+            <li><b>选择下推到连接（Rule 7，最常考！）</b>：
+              <ul>
+                <li>若 <span class="math">θ<sub>0</sub></span> 只涉及 <span class="math">E<sub>1</sub></span> 的属性：<span class="math">σ<sub>θ<sub>0</sub></sub>(E<sub>1</sub> ⋈<sub>θ</sub> E<sub>2</sub>) = (σ<sub>θ<sub>0</sub></sub>(E<sub>1</sub>)) ⋈<sub>θ</sub> E<sub>2</sub></span>。</li>
+                <li>若 <span class="math">θ<sub>1</sub></span> 只涉 <span class="math">E<sub>1</sub></span>、<span class="math">θ<sub>2</sub></span> 只涉 <span class="math">E<sub>2</sub></span>：<span class="math">σ<sub>θ<sub>1</sub> ∧ θ<sub>2</sub></sub>(E<sub>1</sub> ⋈<sub>θ</sub> E<sub>2</sub>) = σ<sub>θ<sub>1</sub></sub>(E<sub>1</sub>) ⋈<sub>θ</sub> σ<sub>θ<sub>2</sub></sub>(E<sub>2</sub>)</span>。</li>
+              </ul>
+            </li>
+            <li><b>投影下推到连接（Rule 8）</b>：连接前提前投影掉无关列，但<b>必须保留连接属性</b>！</li>
+            <li><b>集合运算分配</b>：选择可分配到 <span class="math">∪, ∩, -</span>；投影可分配到 <span class="math">∪</span>，但⚠️<b>投影绝对不能分配到差集 <span class="math">-</span> 或交集 <span class="math">∩</span></b>！</li>
+          </ol>
+        </div>
+
+        <h3 id="ch13-size">13.2 统计信息、结果集大小估算与左深树</h3>
+        <p>数据字典统计量：<span class="math">n<sub>r</sub></span>（元组数）、<span class="math">b<sub>r</sub></span>（块数）、<span class="math">f<sub>r</sub></span>（阻塞因子，每块元组数，<span class="math">b<sub>r</sub> = ⌈ n<sub>r</sub> / f<sub>r</sub> ⌉</span>）、<b><span class="math">V(A, r)</span></b>（属性 <span class="math">A</span> 在 <span class="math">r</span> 中的<b>不同取值个数</b>；若 <span class="math">A</span> 是码则 <span class="math">V(A,r) = n<sub>r</sub></span>）。直方图分<b>等宽 (<span class="en">Equi-width</span>)</b> 和<b>等深 (<span class="en">Equi-depth</span>)</b>（注：纵坐标是元组个数而非概率）。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>操作</th><th>结果元组数估算公式（均匀分布假设）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>等值选择</b> <span class="math">σ<sub>A=v</sub>(r)</span></td><td><span class="math">n<sub>r</sub> / V(A, r)</span>（若 <span class="math">A</span> 是码则为 1）</td></tr>
+              <tr><td><b>范围选择</b> <span class="math">σ<sub>A ≤ v</sub>(r)</span></td><td>0（若 <span class="math">v &lt; min</span>）；<span class="math">n<sub>r</sub></span>（若 <span class="math">v ≥ max</span>）；否则 <span class="math">n<sub>r</sub> · (<span class="math">v - min(A,r)</span>) / (<span class="math">max(A,r) - min(A,r)</span>)</span>（无极值统计时默认估算 <span class="math">n<sub>r</sub> / 2</span>）</td></tr>
+              <tr><td><b>合取选择</b> <span class="math">σ<sub>θ<sub>1</sub> ∧ … ∧ θ<sub>k</sub></sub>(r)</span></td><td><b><span class="math">n<sub>r</sub> × (<span class="math">s<sub>1</sub></span>) / (<span class="math">n<sub>r</sub></span>) × (<span class="math">s<sub>2</sub></span>) / (<span class="math">n<sub>r</sub></span>) × … × (<span class="math">s<sub>k</sub></span>) / (<span class="math">n<sub>r</sub></span>)</span></b>（<span class="math">s<sub>i</sub></span> 为单个条件估算数）</td></tr>
+              <tr><td><b>析取选择</b> <span class="math">σ<sub>θ<sub>1</sub> ∨ … ∨ θ<sub>k</sub></sub>(r)</span></td><td><b><span class="math">n<sub>r</sub> × (1 - ∏<sub>i=1</sub><sup>k</sup> (1 - (<span class="math">s<sub>i</sub></span>) / (<span class="math">n<sub>r</sub></span>)))</span></b></td></tr>
+              <tr><td><b>否定选择</b> <span class="math">σ<sub>¬ θ</sub>(r)</span></td><td><span class="math">n<sub>r</sub> - s<sub>θ</sub></span></td></tr>
+              <tr><td><b>自然连接</b> <span class="math">r ⋈ s</span>（公共属性 <span class="math">A</span>）</td><td>
+                ① 无公共属性（笛卡尔积）：<span class="math">n<sub>r</sub> · n<sub>s</sub></span><br>
+                ② <span class="math">A</span> 是 <span class="math">R</span> 的码（<span class="math">S</span> 参照 <span class="math">R</span>）：<b><span class="math">≤ n<sub>s</sub></span></b>（若为外码参照则恰为 <span class="math">n<sub>s</sub></span>）<br>
+                ③ <span class="math">A</span> 既非 <span class="math">R</span> 码也非 <span class="math">S</span> 码（🔥最常考公式）：<b><span class="math">min((<span class="math">n<sub>r</sub> · n<sub>s</sub></span>) / (<span class="math">V(A, r)</span>),   (<span class="math">n<sub>r</sub> · n<sub>s</sub></span>) / (<span class="math">V(A, s)</span>)) = (<span class="math">n<sub>r</sub> · n<sub>s</sub></span>) / (<span class="math">max(V(A, r), V(A, s))</span>)</span></b>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout pitfall">
+          <div class="callout-title">⚠️ 老师 PPT 八个感叹号提醒（ch13-li.ppt）</div>
+          <p>算合取/析取选择大小时：<b>“【注】不要忘记乘以 <span class="math">n<sub>r</sub></span> ！！！！！！！！”</b>（<span class="math">(<span class="math">s<sub>i</sub></span>) / (<span class="math">n<sub>r</sub></span>)</span> 只是选择率/概率，最终估算元组数必须乘回 <span class="math">n<sub>r</sub></span>！）</p>
+        </div>
+
+        <ul>
+          <li><b>连接顺序优化与左深连接树 (<span class="en">Left-Deep Join Trees</span>)</b>：
+            <ul>
+              <li><span class="math">n</span> 个关系连接，所有二叉树形态有 <span class="math">(<span class="math">(2(n-1))!</span>) / (<span class="math">(n-1)!</span>)</span> 种，动态规划 (<span class="en">Dynamic Programming</span>) 可降为 <span class="math">O(3<sup>n</sup>)</span>。</li>
+              <li>若仅考虑<b>左深树</b>（每个连接节点的右子树必须是基表），动态规划复杂度进一步降至 <b><span class="math">O(n 2<sup>n</sup>)</span></b>，且非常适合流水线（右表可直接用索引查，左表流水线向上传递）！</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h3 id="ch13-ex">📝 Chapter 13 课后习题自测</h3>
+        <div class="ex-toolbar">
+          <div class="ex-filters">
+            <button class="filter-btn active" data-filter="all">全部题目</button>
+            <button class="filter-btn" data-filter="unmastered">只看未掌握</button>
+            <button class="filter-btn" data-filter="review">只看⭐待二刷</button>
+          </div>
+          <div class="ex-actions">
+            <button class="btn-sm" data-action="expand-all">展开本章答案</button>
+            <button class="btn-sm" data-action="collapse-all">收起本章答案</button>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-13-2" data-id="ex-13.2">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 13.2</span>
+              <span class="ex-title">构造反例证明 5 组关系代数表达式【不等价】</span>
+              <span class="tag hot">高频判断/反例题</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Give relation instances showing the following pairs are <em>not</em> equivalent:<br>
+            (a) <code>Π<sub>A</sub>(R − S)</code> vs <code>Π<sub>A</sub>(R) − Π<sub>A</sub>(S)</code><br>
+            (b) <code>σ<sub>B&lt;4</sub>(<sub>A</sub>𝒢<sub>max(B) as B</sub>(R))</code> vs <code><sub>A</sub>𝒢<sub>max(B) as B</sub>(σ<sub>B&lt;4</sub>(R))</code><br>
+            (c) What if <code>max</code> in (b) is replaced by <code>min</code>?<br>
+            (e) <code>σ<sub>θ</sub>(E1 ⟕ E2)</code> vs <code>E1 ⟕ σ<sub>θ</sub>(E2)</code> (where θ uses only attributes of E2).</div>
+            <div class="ex-cn">中文题意：分别举反例说明投影不能分配进差集、选择不能随便下推穿过 MAX、选择不能随便下推到左外连接右表。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <ul>
+                <li><b>(a)</b> 取 <code>R = {(1, 2)}, S = {(1, 3)}</code>。左边 <span class="math">R-S={(1,2)}</span>，投影得 <code>{(1)}</code>；右边 <span class="math">{(1)}-{(1)}=∅</span>。不等价！</li>
+                <li><b>(b)</b> 取 <code>R = {(1, 2), (1, 5)}</code>。左边先求 max 得 <code>{(1, 5)}</code>，再筛 <span class="math">B&lt;4</span> 得 <b><span class="math">∅</span></b>；右边先筛 <span class="math">B&lt;4</span> 得 <code>{(1, 2)}</code>，再求 max 得 <b><code>{(1, 2)}</code></b>。不等价！</li>
+                <li><b>(c)</b> 换成 <b><code>min</code> 后等价！</b>（只要组内最小值 &lt; 4，剔除 ≥ 4 的元素后最小值依然是同一个值；若最小值 ≥ 4 则全组都被筛空，两边均为 <span class="math">∅</span>。）</li>
+                <li><b>(e)</b> 取 <code>R(A,B)={(1,2)}, S(A,C)={(2,3)}</code>，令 <span class="math">θ</span> 为 <code>C = 1</code>。左边先外连接得 <code>{(1,2,null)}</code> 再筛 <code>C=1</code> 得 <b><span class="math">∅</span></b>；右边先筛 <span class="math">S</span> 得 <span class="math">∅</span> 再与 <span class="math">R</span> 左外连接得 <b><code>{(1,2,null)}</code></b>！不等价！</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" id="ex-13-5" data-id="ex-13.5">
+          <div class="exercise-header">
+            <div class="ex-id-group">
+              <span class="ex-num">Ex 13.4 &amp; 13.5</span>
+              <span class="ex-title">三表自然连接大小估算与最优连接顺序</span>
+              <span class="tag hot">必刷计算题</span>
+            </div>
+            <button class="status-btn" data-status="">○ 未标记</button>
+          </div>
+          <div class="ex-body">
+            <div class="ex-en">Given <code>r1(A,B,C)</code> (1000 tuples), <code>r2(C,D,E)</code> (1500 tuples), <code>r3(E,F)</code> (750 tuples).<br>
+            (13.4) If primary keys are A, C, E respectively, estimate size of <code>r1 ⋈ r2 ⋈ r3</code>.<br>
+            (13.5) If there are no primary keys, and <code>V(C,r1)=900, V(C,r2)=1100, V(E,r2)=50, V(E,r3)=100</code>, estimate size of <code>r1 ⋈ r2 ⋈ r3</code> and give a good join order.</div>
+            <div class="ex-cn">中文题意：分别在“有主码”和“无主码给定 <span class="math">V(A,r)</span>”两种条件下估算三表连接结果行数并选最优顺序。</div>
+            <button class="ex-toggle-btn">👁️ 显示答案解析</button>
+            <div class="ex-answer">
+              <p><b>(13.4 有主码)</b>：<span class="math">C</span> 是 <span class="math">r<sub>2</sub></span> 主码 <span class="math">⇒ |r<sub>1</sub> ⋈ r<sub>2</sub>| ≤ n<sub>r1</sub> = 1000</span>；<span class="math">E</span> 是 <span class="math">r<sub>3</sub></span> 主码 <span class="math">⇒ |(r<sub>1</sub> ⋈ r<sub>2</sub>) ⋈ r<sub>3</sub>| ≤ <strong>1000</strong></span>。</p>
+              <p><b>(13.5 无主码，套用 <span class="math">(<span class="math">n<sub>r</sub> · n<sub>s</sub></span>) / (<span class="math">max(V<sub>r</sub>, V<sub>s</sub>)</span>)</span>)</b>：</p>
+              <ol>
+                <li>先算 <span class="math">|r<sub>1</sub> ⋈ r<sub>2</sub>| = (<span class="math">1000 × 1500</span>) / (<span class="math">max(900, 1100)</span>) = (<span class="math">1500000</span>) / (<span class="math">1100</span>) ≈ <strong>1,364</strong></span> 行；</li>
+                <li>再与 <span class="math">r<sub>3</sub></span> 连接：<span class="math">(<span class="math">1363.64 × 750</span>) / (<span class="math">max(50, 100)</span>) = (<span class="math">15000</span>) / (<span class="math">11</span>) × (<span class="math">750</span>) / (<span class="math">100</span>) ≈ <strong>10,227</strong></span> 行；</li>
+                <li><b>最优连接顺序</b>：如果先连 <span class="math">r<sub>2</sub> ⋈ r<sub>3</sub></span>，中间结果 <span class="math">= (<span class="math">1500 × 750</span>) / (<span class="math">100</span>) = <strong>11,250</strong></span> 行（非常大！）；而先连 <span class="math">r<sub>1</sub> ⋈ r<sub>2</sub></span> 中间结果仅 **1,364 行**，因此应选择 <b><code>(r1 ⋈ r2) ⋈ r3</code></b>！</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="page-footer-nav">
+        <a class="footer-link" href="module3-design.html">← 上一模块：E-R 模型与关系规范化</a>
+        <a class="footer-link" href="module5-txn-recovery.html">下一模块：事务、并发控制与恢复 (Ch14–Ch16) →</a>
+      </div>
+    </main>
+  </div>
+
+  <div class="search-backdrop" id="searchBackdrop">
+    <div class="search-modal">
+      <div class="search-input-wrap">
+        <span>🔍</span>
+        <input id="searchInput" type="text" placeholder="搜索知识点、英文术语（如 BCNF / 2PL）或习题号（如 8.1）...">
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
