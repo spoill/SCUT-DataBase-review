@@ -60,7 +60,7 @@
       <ul class="toc-list">
         <li><a href="#ch6">Ch6 形式化查询语言</a></li>
         <li><a href="#ch6-basic" class="toc-sub">6 大基本运算与附加运算</a></li>
-        <li><a href="#ch6-division" class="toc-sub">关系除法 ÷ 推导</a></li>
+        <li><a href="#ch6-division" class="toc-sub">关系除法 ÷ 必背推导</a></li>
         <li><a href="#ch6-ext" class="toc-sub">扩展代数、多重集与演算</a></li>
         <li><a href="#ch6-ex" class="toc-sub">📝 Ch6 课后习题自测</a></li>
       </ul>
@@ -70,8 +70,12 @@
       <div class="page-hero">
         <div class="eyebrow">Module 2 · SQL &amp; Formal Relational Query Languages</div>
         <h1>模块二：SQL 与关系代数实战 (Ch3–Ch6)</h1>
-        <p>从“哪些课有两人选”开始练习。先看三条记录，自己猜一遍答案，再对照 SQL 和结果表。示例使用简化的 Student 和 Enroll，教材习题沿用 University 的原表名。</p>
-        <nav class="learning-links" aria-label="学习导航"><a href="#ch3">第 3 章 · 写查询</a><a href="#ch4">第 4 章 · 拼接两张表</a><a href="#ch5">第 5 章 · 自动处理与统计</a><a href="#ch6">第 6 章 · 用符号表达查询</a></nav>
+        <p>期末卷分值最重的实战编码模块：覆盖 SQL 查询编写、外连接与视图约束、教材补充的第 5 章（触发器/递归/OLAP），以及关系代数（含除法 ÷、聚集 𝒢、SQL↔关系代数互转）。</p>
+        <div class="hero-meta">
+          <span class="tag core">📘 PPT: ch3.ppt, ch4-li.ppt, ch6.ppt</span>
+          <span class="tag prof">📖 教材补充: Ch5 Advanced SQL</span>
+          <span class="tag hot">🔥 必考大题：嵌套 SQL / Outer Join / 关系代数写法</span>
+        </div>
       </div>
 
       <!-- ==================== CHAPTER 3 ==================== -->
@@ -81,26 +85,14 @@
           <button class="status-btn chapter-status-btn" data-id="ch-3">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch3-exec-order" class="lesson-heading"><span>3.1</span> 哪些课至少有两人选？</h3>
-        <div class="lesson-term">SQL 查询顺序 · WHERE / GROUP BY / HAVING</div>
-        <div class="lesson">
-          <p>用下面两张小表做实验。DB 是数据库，OS 是操作系统。每行选课记录代表一位学生在本学期选了一门课。周宁已经选课，成绩还没录入。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">Student · 每行一位学生</caption><thead><tr><th scope="col">sid 学号</th><th scope="col">name 姓名</th><th scope="col">dept 院系</th></tr></thead><tbody><tr><td>S1</td><td>林夏</td><td>计算机</td></tr><tr><td>S2</td><td>周宁</td><td>数学</td></tr><tr><td>S3</td><td>许安</td><td>计算机</td></tr></tbody></table></div><div class="mini-table-card"><table><caption class="mini-table-cap">Enroll · 每行一次选课</caption><thead><tr><th scope="col">sid 学号</th><th scope="col">cid 课程号</th><th scope="col">score 分数</th></tr></thead><tbody><tr><td>S1</td><td>DB</td><td>90</td></tr><tr><td>S1</td><td>OS</td><td>70</td></tr><tr><td>S2</td><td>DB</td><td>NULL</td></tr></tbody></table></div></div><pre><code>SELECT cid, COUNT(*) AS students
-FROM Enroll
-WHERE cid IN ('DB', 'OS')
-GROUP BY cid
-HAVING COUNT(*) &gt;= 2;</code></pre>
-          <ol class="lesson-steps"><li>先读 <code>FROM</code> 和 <code>WHERE</code>。从 Enroll 取数据，只考虑 DB 和 OS，两门课合计三行。</li><li><code>GROUP BY cid</code> 把相同课程号的记录放在一组。DB 组两行，OS 组一行。<code>COUNT(*)</code> 数每组的行。</li><li><code>HAVING</code> 筛掉人数不足两人的组。最后看 <code>SELECT</code> 要显示的列，结果只有一行 <b>DB，2</b>。AS 给人数列起名叫 students。</li></ol>
-          <p>要筛一条选课记录，用 WHERE。要筛一整组计算出来的人数，用 HAVING。这是理解查询结果的逻辑顺序，数据库实际执行时可以调整步骤。</p>
-        </div>
-        <h4 class="lesson-ref">建表时的类型选择与查询各子句的作用</h4>
+        <h3 id="ch3-exec-order">3.1 DDL 基础与 SQL 关键字逻辑执行顺序</h3>
         <ul>
           <li><b>常用域类型</b>：<code>char(n)</code> 定长字符串、<code>varchar(n)</code> 变长字符串、<code>int</code> / <code>smallint</code>、<code>numeric(p, d)</code>（共 <code>p</code> 位数字，其中小数点后 <code>d</code> 位，如 <code>numeric(8,2)</code>）、<code>real</code> / <code>double precision</code>。</li>
           <li><b>表结构修改</b>：<code>drop table r</code>（删表及结构）、<code>delete from r</code>（仅删所有元组，保留表结构）、<code>alter table r add A D</code> / <code>alter table r drop A</code>。</li>
         </ul>
 
         <div class="callout prof">
-          <div class="callout-title">🎯 老师 PPT 重点（ch3.ppt 第 38–39 页）：SQL 关键字执行顺序</div>
+          <div class="callout-title">🎯 老师 PPT 重点（ch3.ppt Slide 37–38）：SQL 关键字执行顺序</div>
           <p>写 SQL 时的书写顺序是 <code>SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY</code>，但数据库引擎的<b>逻辑执行顺序</b>为：</p>
           <div class="formula-box">
             <strong>① FROM</strong>（笛卡尔积/连接） → <strong>② WHERE</strong>（分组前过滤行） → <strong>③ GROUP BY</strong>（分组） → <strong>④ HAVING</strong>（分组后过滤组） → <strong>⑤ SELECT</strong>（计算投影与聚集） → <strong>⑥ DISTINCT</strong>（去重） → <strong>⑦ ORDER BY</strong>（排序）
@@ -121,35 +113,16 @@ HAVING COUNT(*) &gt;= 2;</code></pre>
           </ul>
         </div>
 
-        <section class="ppt-example" id="ppt-selfjoin">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 3 章课件 · 第 23、27–29 页</a>
-          <h4>怎样比较同一张表里的两行？</h4>
-          <p>假设要找同院系的学生搭档。把同一张表分别叫作 a 和 b，就能同时谈论两位学生。这叫<b>自连接</b>，两个别名只是为了区分角色，不需要复制表。</p>
-          <pre><code>SELECT a.name, b.name
-FROM Student AS a JOIN Student AS b
-  ON a.dept = b.dept AND a.sid &lt; b.sid;</code></pre>
-          <p>计算机系有林夏和许安，结果只有这一对。把小于号改成不等号，就会同时列出“林夏、许安”和“许安、林夏”。去掉学号条件还会让人和自己配对。</p>
-          <p>另外两个常见边界也可以用小数据检查。<code>BETWEEN 70 AND 90</code> 包含两端的 70 和 90。若两份单列名单里 S1 分别出现 2 次和 1 次，<code>UNION</code> 只保留 1 次，<code>UNION ALL</code> 则保留 3 次。</p>
-        </section>
-
-        <h3 id="ch3-null-agg" class="lesson-heading"><span>3.2</span> 两个人选了课，平均分为什么是 90？</h3>
-        <div class="lesson-term">空值与聚集函数 · NULL / Three-Valued Logic</div>
-        <div class="lesson">
-          <pre><code>SELECT COUNT(*), COUNT(score), AVG(score)
-FROM Enroll WHERE cid = 'DB';</code></pre>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">用两种情况对照计算</caption><thead><tr><th scope="col">DB 的两份成绩</th><th scope="col">COUNT(*)</th><th scope="col">COUNT(score)</th><th scope="col">AVG(score)</th></tr></thead><tbody><tr><td>90 和 NULL</td><td>2</td><td>1</td><td>90</td></tr><tr><td>90 和 0</td><td>2</td><td>2</td><td>45</td></tr></tbody></table></div></div><p>第一行中，系统知道周宁选了课，所以人数是 2。能参与平均的成绩只有林夏的 90，分母是 1。给周宁填上 0 就作出了新的判断，平均分随之变为 45。</p>
-          <p>若问“周宁及格了吗”，现在无法回答。<code>score >= 60</code> 和 <code>score &lt; 60</code> 对这行都得到 <b>unknown</b>。WHERE 只保留结果为真的行，所以查缺考或待录入的名单要单独写 <code>score IS NULL</code>，再按业务区分原因。</p>
-        </div>
-        <h4 class="lesson-ref">遇到未知值时，如何计算逻辑表达式和统计量</h4>
+        <h3 id="ch3-null-agg">3.2 空值与三值逻辑（Three-Valued Logic）及聚集函数</h3>
         <div class="grid-2">
           <div class="mini-card">
             <h4>三值逻辑（<code>true / false / unknown</code>）</h4>
             <ul>
-              <li>任何与 <code>null</code> 的算术运算结果都是 <code>null</code>；用普通比较运算符与 <code>null</code> 比较（如 <code>null = null</code>, <code>5 &lt; null</code>）结果都是 <code>unknown</code>！判断空值必须用 <code>is null</code> / <code>is not null</code>。</li>
+              <li>任何与 <code>null</code> 的算术运算结果都是 <code>null</code>；任何涉及 <code>null</code> 的比较（如 <code>null = null</code>, <code>5 &lt; null</code>）结果都是 <code>unknown</code>！判断空值必须用 <code>is null</code> / <code>is not null</code>。</li>
               <li><code>AND</code>：<code>true and unknown = unknown</code>；<b><code>false and unknown = false</code></b>。</li>
               <li><code>OR</code>：<b><code>true or unknown = true</code></b>；<code>false or unknown = unknown</code>。</li>
               <li><code>NOT</code>：<code>not unknown = unknown</code>。</li>
-              <li><code>WHERE</code> 子句中结果为 <code>unknown</code> 的元组也不会输出，<b>只有 true 才保留</b>。</li>
+              <li><code>WHERE</code> 子句中结果为 <code>unknown</code> 的元组视为 <b>false（不输出）</b>。</li>
             </ul>
           </div>
           <div class="mini-card">
@@ -157,28 +130,16 @@ FROM Enroll WHERE cid = 'DB';</code></pre>
             <ul>
               <li><code>count(*)</code>：统计所有元组数（<b>包含全 NULL 行</b>）；对空集返回 <code>0</code>。</li>
               <li><code>count(A)</code>, <code>sum(A)</code>, <code>avg(A)</code>, <code>min(A)</code>, <code>max(A)</code>：<b>全部忽略 NULL 值</b>。</li>
-              <li>若输入为空或该列全为 NULL，<code>count(列名)</code> 返回 <b>0</b>，而 <code>sum/avg/min/max</code> 返回 <b>NULL</b>！</li>
+              <li>若输入集合为空（或全为 NULL）：<code>count</code> 返回 <b>0</b>，而 <code>sum/avg/min/max</code> 返回 <b>NULL</b>！</li>
               <li><code>GROUP BY</code> 中所有 <code>NULL</code> 值会被归入<b>同一个分组</b>。</li>
             </ul>
           </div>
         </div>
 
-        <h3 id="ch3-subquery" class="lesson-heading"><span>3.3</span> 谁还没选数据库？</h3>
-        <div class="lesson-term">嵌套查询与存在性判断 · EXISTS / NOT EXISTS</div>
-        <div class="lesson">
-          <p>先列出所有学生，再逐人核对有没有对应的 DB 选课记录。从学生表开始很重要，否则从未选课的许安一开始就不在名单上。</p>
-          <pre><code>SELECT s.name FROM Student AS s
-WHERE NOT EXISTS (
-  SELECT 1 FROM Enroll AS e
-  WHERE e.sid = s.sid AND e.cid = 'DB'
-);</code></pre>
-          <p>把外层的学号代进内层。S1 能找到 DB，S2 也能找到，即使分数为空也算选过。轮到 S3，一行都找不到，<code>NOT EXISTS</code> 成立，结果是<b>许安</b>。内层写 1 是因为这里只关心是否有行。</p>
-          <p>把题目改成“选齐了全部必修课”，可以问两遍“有没有”。先找出这个人没选的必修课，再检查这样的课是否一门也没有。<a href="#ch6-division">第 6.2 节</a>会把这个过程画成表。</p>
-        </div>
-        <h4 class="lesson-ref">集合比较、全称条件与修改语句</h4>
+        <h3 id="ch3-subquery">3.3 嵌套子查询、全称量词与数据修改陷阱</h3>
         <ul>
           <li><b>集合成员</b>：<code>in</code> / <code>not in</code>。</li>
-          <li><b>集合比较</b>：<code>&gt; some (subquery)</code>（大于至少一个，子查询非空且无 NULL 时等价于大于 <code>min</code>）；<code>&gt; all (subquery)</code>（大于所有，子查询非空且无 NULL 时等价于大于 <code>max</code>）。注意：<code>= some</code> 等价 <code>in</code>，而 <code>&lt;&gt; all</code> 等价 <code>not in</code>（<code>&lt;&gt; some</code> <b>不等价</b> <code>not in</code>！）。</li>
+          <li><b>集合比较</b>：<code>&gt; some (subquery)</code>（大于至少一个，等价大于 <code>min</code>）；<code>&gt; all (subquery)</code>（大于所有，等价大于 <code>max</code>）。注意：<code>= some</code> 等价 <code>in</code>，而 <code>&lt;&gt; all</code> 等价 <code>not in</code>（<code>&lt;&gt; some</code> <b>不等价</b> <code>not in</code>！）。</li>
           <li><b>空关系测试 &amp; 关系除法（"所有/全部"类查询模板）</b>：
             <pre><code><span class="cmt">-- 经典考法：找出选修了 Biology 系「所有」课程的学生</span>
 <span class="kw">SELECT</span> S.ID, S.name <span class="kw">FROM</span> student <span class="kw">AS</span> S
@@ -189,32 +150,11 @@ WHERE NOT EXISTS (
 );</code></pre>
             核心逻辑：“不存在一门 Biology 系的课是该学生没选过的”（即 <span class="math">A ⊆ B ⇔ A - B = ∅</span>）。
           </li>
-          <li><b><code>WITH</code> 子句</b>：给中间结果命名，作用范围限于当前语句。是否实际保存中间结果由数据库和查询计划决定。</li>
+          <li><b><code>WITH</code> 子句</b>：定义局部临时视图，仅对紧随其后的单个 <code>SELECT</code> 有效。</li>
           <li><b>条件更新与 <code>CASE</code> 陷阱</b>：若给高薪涨 3%、低薪涨 5%，必须<b>先更新高薪再更新低薪</b>（防止低薪涨完变成高薪被二次涨薪），或直接用单条 <code>CASE WHEN ... THEN ... ELSE ... END</code> 语句！</li>
           <li><b><code>DELETE</code> 中包含子查询的语义（老师批注）</b>：如 <code>delete from instructor where salary &lt; (select avg(salary) from instructor)</code>，SQL 规定先计算子查询平均值并标记所有待删元组，最后统一删除（避免边删边变均值）。</li>
         </ul>
 
-        <section class="ppt-example" id="ppt-cte">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 3 章课件 · 第 40–43、55、60–62 页</a>
-          <h4>一条查询要用两次统计结果，怎么写？</h4>
-          <p>先求每门课的选课人数，再找人数高于各课平均值的课程。课件用院系工资总额讲这类题，换成三条选课记录也能算明白。</p>
-          <pre><code>WITH sizes AS (
-  SELECT cid, COUNT(*) AS n FROM Enroll GROUP BY cid
-), mean_size AS (
-  SELECT AVG(1.0 * n) AS avg_n FROM sizes
-)
-SELECT cid, n FROM sizes
-WHERE n &gt; (SELECT avg_n FROM mean_size);</code></pre>
-          <p><b>第一步</b>，sizes 有两行，DB 为 2，OS 为 1。<b>第二步</b>，mean_size 算出 (2 + 1) ÷ 2 = 1.5。<b>最后</b>，只有 DB 的人数大于 1.5。这里从 Enroll 开始，平均值只考虑有人选的课。</p>
-          <p><code>WITH</code> 给中间结果命名，多个定义用逗号分开，最后一个定义后直接写主查询。括号里的子查询用在单值位置，称为<b>标量子查询</b>。标准 SQL 中它只能返回一列，零行按 NULL 处理，多行会出错。</p>
-          <p>如果题目改成“最多开过一次”，开过零次也符合。课件用 <code>UNIQUE (子查询)</code> 检查结果是否有重复，子查询只返回该课程号。也可以从课程表逐门查对应的教学班，用 <code>COUNT(*) &lt;= 1</code> 表达次数限制。</p>
-        </section>
-
-        <details class="quick-check" id="check-3">
-          <summary><span>想一想</span>只查 DB，把 HAVING COUNT(*) >= 2 改为 HAVING COUNT(score) >= 2，还能查到 DB 吗？</summary>
-          <p>查不到。DB 有两条选课记录，但只有一条非空成绩。新条件问的是至少有两人已录入分数。</p>
-        </details>
-        <div class="next-reading no-print"><a href="#ch4">继续阅读 · 第 4 章 · 拼接两张表 →</a></div>
         <h3 id="ch3-ex">📝 Chapter 3 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">
@@ -345,17 +285,7 @@ WHERE n &gt; (SELECT avg_n FROM mean_size);</code></pre>
           <button class="status-btn chapter-status-btn" data-id="ch-4">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch4-joins" class="lesson-heading"><span>4.1</span> 没选课的许安，怎样也出现在名单上？</h3>
-        <div class="lesson-term">内连接与外连接 · INNER JOIN / LEFT JOIN</div>
-        <div class="lesson">
-          <p>把学生表放在左边，按学号去右边的选课表找 DB 记录。用 <code>LEFT JOIN</code> 时，即使没找到匹配，系统也会保留左边的学生，并给右边各列补 NULL。</p>
-          <pre><code>SELECT s.name, e.cid, e.score
-FROM Student AS s LEFT JOIN Enroll AS e
-  ON s.sid = e.sid AND e.cid = 'DB';</code></pre>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">查询结果</caption><thead><tr><th scope="col">姓名</th><th scope="col">课程号</th><th scope="col">成绩</th></tr></thead><tbody><tr><td>林夏</td><td>DB</td><td>90</td></tr><tr><td>周宁</td><td>DB</td><td>NULL</td></tr><tr><td>许安</td><td>NULL</td><td>NULL</td></tr></tbody></table></div></div><p>注意最后两行。周宁有课程号，说明选过课。许安连课程号也为空，表示没有匹配记录。仅凭分数这一列分不清这两种情况。</p>
-          <p>如果把 <code>e.cid = 'DB'</code> 移到 WHERE，补好空值后才筛选，许安就会被过滤掉。<b>ON 决定怎样配对，WHERE 决定配完后保留哪些行。</b></p>
-        </div>
-        <h4 class="lesson-ref">四种连接各会保留哪一边</h4>
+        <h3 id="ch4-joins">4.1 连接类型与连接条件（Joined Relations）</h3>
         <div class="diagram-box">
           <svg viewBox="0 0 740 155" width="740" height="155" xmlns="http://www.w3.org/2000/svg">
             <!-- Inner Join -->
@@ -401,25 +331,13 @@ FROM Student AS s LEFT JOIN Enroll AS e
           </ul>
         </div>
 
-        <h3 id="ch4-views" class="lesson-heading"><span>4.2</span> 每次都要重写同一段查询吗？</h3>
-        <div class="lesson-term">普通视图与物化视图 · View</div>
-        <div class="lesson">
-          <p>班主任经常要看已出分的记录。把查询起个名字保存起来，之后就能像查表一样使用它。</p>
-          <pre><code>CREATE VIEW Graded AS
-  SELECT sid, cid, score FROM Enroll
-  WHERE score IS NOT NULL;
-
-SELECT * FROM Graded;</code></pre>
-          <p>现在能看到林夏的两行。周宁的成绩一旦录入，重新查询这个普通视图就能看到第三行。若保存的是某一时刻的计算结果，称为<b>物化视图</b>，需要考虑何时刷新。</p>
-          <p>视图能不能改，要看改动能否落实到原表的一行。把某个具体成绩改为 85 有明确对象。要把全班平均分改为 85，却无法确定该改哪些人的分数。</p>
-        </div>
-        <h4 class="lesson-ref">从基表判断视图能否更新</h4>
+        <h3 id="ch4-views">4.2 视图（Views）、视图展开与可更新视图</h3>
         <ul>
           <li><b>定义</b>：<code>create view v as &lt;query expression&gt;</code>。普通视图是“虚关系”，只保存定义，每次查询时通过<b>视图展开 (<span class="en">View Expansion</span>)</b> 替换为其定义表达式（注意不能出现递归死循环）。</li>
           <li><b>物化视图 (<span class="en">Materialized Views</span>)</b>：将视图结果实际存储在磁盘中；基表更新时需触发<b>物化视图维护 (<span class="en">View Maintenance</span>)</b>（立即或定期刷新）。</li>
         </ul>
         <div class="callout exam">
-          <div class="callout-title">🔥 可更新视图（Updatable Views）的 4 个标准 SQL 条件</div>
+          <div class="callout-title">🔥 必背：可更新视图（Updatable Views）的 4 个标准 SQL 条件</div>
           <p>大多数 SQL 实现仅允许对<b>简单视图</b>执行 <code>insert / update / delete</code>，需同时满足：</p>
           <ol>
             <li><code>FROM</code> 子句中<b>只包含一个数据库关系</b>（不能是连接结果）；</li>
@@ -429,19 +347,7 @@ SELECT * FROM Graded;</code></pre>
           </ol>
         </div>
 
-        <h3 id="ch4-ic-auth" class="lesson-heading"><span>4.3</span> 谁能录入成绩，录入后还要检查什么？</h3>
-        <div class="lesson-term">完整性约束与授权 · Constraints / Authorization</div>
-        <div class="lesson">
-          <p>设教务员可以登记分数，学生只能查看自己的成绩。数据库先检查操作者是否有权限，再对写入的内容检查约束。即使是教务员，也可能填错分数。</p>
-          <pre><code>CREATE TABLE Enroll (
-  sid VARCHAR(8) REFERENCES Student(sid),
-  cid VARCHAR(8),
-  score INTEGER CHECK (score BETWEEN 0 AND 100),
-  PRIMARY KEY (sid, cid)
-);</code></pre>
-          <p>学号必须能在 Student 中找到，同一人同一门课只登记一次，填 105 会被拒绝。这里仍允许先选课、后录分，因为 CHECK 只拒绝明确为假的结果。要求必填时还需 <code>NOT NULL</code>。要把可见范围限制到本人，可通过带身份条件的视图只授予相应查询权限。</p>
-        </div>
-        <h4 class="lesson-ref">按数据规则和用户权限分开检查</h4>
+        <h3 id="ch4-ic-auth">4.3 完整性约束（Integrity Constraints）与权限管理（Authorization）</h3>
         <div class="grid-2">
           <div class="mini-card">
             <h4>完整性约束</h4>
@@ -462,34 +368,13 @@ SELECT * FROM Graded;</code></pre>
             <ul>
               <li>权限类型：<code>select</code>, <code>insert</code>, <code>update</code>, <code>delete</code>, <code>references</code>（创建外码引用权限）, <code>all privileges</code>。</li>
               <li>授权语句：<code>grant &lt;priv&gt; on &lt;rel&gt; to &lt;user/role&gt; [with grant option];</code></li>
-              <li>撤销语句：<code>revoke &lt;priv&gt; on &lt;rel&gt; from &lt;user&gt; [cascade | restrict];</code>（使用 <code>CASCADE</code> 时会连带撤销依赖这条授权的权限。若另有独立授权路径则保留。各系统的默认行为可能不同）。</li>
+              <li>撤销语句：<code>revoke &lt;priv&gt; on &lt;rel&gt; from &lt;user&gt; [cascade | restrict];</code>（默认 <code>cascade</code> 会连带撤销被该用户转授的权限，若某用户有另一条独立授权路径则保留！）。</li>
               <li><b>角色 (<span class="en">Roles</span>) 课堂批注</b>：角色类似“职位”（<code>create role instructor; grant ... to instructor; grant instructor to Amit;</code>），人员离职时只需撤销人与角色的绑定，避免“一人走带走全团队”的级联撤权灾难！</li>
               <li><b>视图授权</b>：授予某人视图权限<b>不等于</b>授予其底层基表权限（实现列/行级安全隔离）。</li>
             </ul>
           </div>
         </div>
 
-        <section class="ppt-example" id="ppt-fkcheck">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 4 章课件 · 第 30–39 页</a>
-          <h4>父记录还没建好，外码检查会发生什么？</h4>
-          <p>课件里的 Person 表同时保存本人编号和父母编号。假设子女记录写着父亲编号 P1，而 P1 本人的记录尚未插入。若每条语句结束就检查外码，第一条插入会被拒绝。</p>
-          <div class="table-wrap"><table>
-              <thead><tr><th scope="col">可行办法</th><th scope="col">适用条件</th></tr></thead>
-              <tbody>
-                <tr><td>先插入父母，再插入子女</td><td>被引用的记录能先建好</td></tr>
-                <tr><td>先留空，稍后补上父母编号</td><td>相应外码列允许 NULL</td></tr>
-                <tr><td>事务结束时再统一检查</td><td>系统支持延迟检查，且约束已设置为延迟检查</td></tr>
-              </tbody>
-            </table></div>
-          <p><b>延迟只改变检查时机。</b>到提交时仍找不到 P1，约束依旧不能通过。选课时也一样，必须先有对应的学生记录，或在允许延迟检查的事务中及时补齐。</p>
-          <p>建表时还可以把多张表共用的取值规则定义为域（<code>CREATE DOMAIN</code>）。学生证照片是二进制内容，可用 BLOB 表示，长篇文字可用 CLOB 表示。具体类型名和语法随数据库而异。</p>
-        </section>
-
-        <details class="quick-check" id="check-4">
-          <summary><span>想一想</span>用左连接统计每人的选课数，许安那一组的 COUNT(*) 与 COUNT(e.cid) 分别是多少？</summary>
-          <p>分别是 1 和 0。左连接为许安保留一行，右侧的课程号为空。统计实际选课数应数右表中原本不允许为空的课程号。</p>
-        </details>
-        <div class="next-reading no-print"><a href="#ch5">继续阅读 · 第 5 章 · 自动处理与统计 →</a></div>
         <h3 id="ch4-ex">📝 Chapter 4 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">
@@ -601,14 +486,7 @@ SELECT * FROM Graded;</code></pre>
           <p>课程文件夹未包含 Ch5 PPT，以下依据《数据库系统概念（第六版）》第 5 章（P184–P243）提炼出英文期末卷最常考的 4 块核心知识：<b>JDBC/SQL注入、函数与存储过程、触发器 (Triggers)、递归查询与 OLAP (Rank / Rollup / Cube)</b>。</p>
         </div>
 
-        <h3 id="ch5-trigger" class="lesson-heading"><span>5.1</span> 老师改了成绩，谁负责留下修改记录？</h3>
-        <div class="lesson-term">程序访问、存储过程与触发器 · JDBC / Trigger</div>
-        <div class="lesson">
-          <p>假设林夏申请复核，DB 从 90 改到 92。教务系统要完成修改，还要记录改前和改后的值。沿着这次操作可以分清三种分工。</p>
-          <ol class="lesson-steps"><li><b>应用程序发起请求。</b>Java 程序用 JDBC 连接数据库，把分数和学号作为参数传给预先写好的 SQL。</li><li><b>数据库执行规则。</b>“检查复核资格、再修改成绩”这组操作可以写成存储过程，由程序主动调用。</li><li><b>特定事件自动触发记录。</b>在 Enroll 上设置更新触发器，发现分数确实改变，就从 OLD 取出 90，从 NEW 取出 92，向历史表写一行。</li></ol>
-          <p>这样，即便另一个获授权的入口直接更新同一张表，也会触发记录。设计时还要考虑批量改分、旧值为 NULL 以及触发器再次引发更新的情况。</p>
-        </div>
-        <h4 class="lesson-ref">对照程序接口和触发器的写法</h4>
+        <h3 id="ch5-trigger">5.1 JDBC / Embedded SQL、存储函数与触发器（Triggers）</h3>
         <ul>
           <li><b>从编程语言访问 SQL</b>：
             <ul>
@@ -639,14 +517,7 @@ SELECT * FROM Graded;</code></pre>
           </li>
         </ul>
 
-        <h3 id="ch5-olap" class="lesson-heading"><span>5.2</span> 怎样查完先修课，又怎样给成绩排名？</h3>
-        <div class="lesson-term">递归、窗口函数与多维汇总 · Recursion / OLAP</div>
-        <div class="lesson">
-          <p>假设学数据库要先学数据结构，学数据结构又要先学程序设计。先查到“数据结构”，再把它作为下一轮的起点，得到“程序设计”。继续查已没有新课时停止。<b>递归查询</b>把相同的查找步骤用在每一轮新结果上。若课程之间可能成环，还要去重或记录走过的路径。</p>
-          <p>再看另一类需求。给四名同学的成绩排名，既要互相比较，又要保留每个人的一行。窗口函数用 <code>OVER (ORDER BY score DESC)</code> 指定从高到低的比较顺序。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">同分时，下一名排第几？</caption><thead><tr><th scope="col">成绩</th><th scope="col">RANK()</th><th scope="col">DENSE_RANK()</th></tr></thead><tbody><tr><td>95</td><td>1</td><td>1</td></tr><tr><td>90</td><td>2</td><td>2</td></tr><tr><td>90</td><td>2</td><td>2</td></tr><tr><td>80</td><td>4</td><td>3</td></tr></tbody></table></div></div><p>两人并列第二，按前面有几个人来算，80 排第四。按前面有几个不同分数来算，80 排第三。若只需要看各院系、各课程的小计和总计，就用下面的分组汇总方法。</p>
-        </div>
-        <h4 class="lesson-ref">递归的起点与停止条件、排名和分组汇总</h4>
+        <h3 id="ch5-olap">5.2 递归查询（Recursive Queries）、排名窗口与 OLAP</h3>
         <ul>
           <li><b>递归查询 (<span class="en">With Recursive</span>)</b>：用于图/树结构的传递闭包（如求课程所有直接与间接先修课），由<b>基础查询 (Base Query)</b> <code>UNION</code> <b>递归查询 (Recursive Query)</b> 组成（要求单调性，不能在递归中用 <code>not exists</code>/聚合）：
 <pre><code><span class="kw">WITH RECURSIVE</span> rec_prereq(course_id, prereq_id) <span class="kw">AS</span> (
@@ -674,11 +545,6 @@ SELECT * FROM Graded;</code></pre>
           </li>
         </ul>
 
-        <details class="quick-check" id="check-5">
-          <summary><span>想一想</span>按成绩从高到低排列 96、96、88，88 的 RANK 和 DENSE_RANK 各是多少？</summary>
-          <p>RANK 是 3，因为前面有两个人。DENSE_RANK 是 2，因为前面只有一种更高的分数。</p>
-        </details>
-        <div class="next-reading no-print"><a href="#ch6">继续阅读 · 第 6 章 · 用符号表达查询 →</a></div>
         <h3 id="ch5-ex">📝 Chapter 5 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">
@@ -774,15 +640,7 @@ ranked <span class="kw">AS</span> (
           <button class="status-btn chapter-status-btn" data-id="ch-6">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch6-basic" class="lesson-heading"><span>6.1</span> “找出选了 DB 的学号”怎样写成代数式？</h3>
-        <div class="lesson-term">关系代数的基本运算 · Selection / Projection</div>
-        <div class="lesson">
-          <p>关系代数把表当作输入，每做一次运算，就得到一张可以继续使用的表。读表达式时从最里面的表往外走。</p>
-          <p><span class="math">π<sub>sid</sub>(σ<sub>cid = 'DB'</sub>(Enroll))</span></p>
-          <ol class="lesson-steps"><li><b>σ 选择行。</b>在 Enroll 里留下 DB 两条记录，课程号、成绩等列仍然都在。</li><li><b>π 投影列。</b>只取 sid 列，留下 S1 和 S2。对应的 SQL 是 <code>SELECT DISTINCT sid FROM Enroll WHERE cid = 'DB';</code>。</li></ol>
-          <p>能不能先只取学号？一旦丢掉课程号，下一步就无法判断谁选了 DB。这也是后面优化查询时不能随意删列的原因。</p>
-        </div>
-        <h4 class="lesson-ref">从基本运算组合出更复杂的查询</h4>
+        <h3 id="ch6-basic">6.1 关系代数运算符全家桶（6 个基本 + 5 个附加）</h3>
         <div class="table-wrap">
           <table>
             <thead>
@@ -799,20 +657,14 @@ ranked <span class="kw">AS</span> (
               <tr><td>自然连接 <span class="en">Natural Join</span></td><td><code>r ⋈ s</code></td><td><span class="math">Π<sub>R ∪ S</sub>(σ<sub>r.A<sub>1</sub>=s.A<sub>1</sub> ∧ …</sub>(r × s))</span></td></tr>
               <tr><td>θ-连接 <span class="en">Theta Join</span></td><td><code>r ⋈<sub>θ</sub> s</code></td><td><span class="math">σ<sub>θ</sub>(r × s)</span></td></tr>
               <tr><td>赋值 <span class="en">Assignment</span></td><td><code>temp ← E</code></td><td>把中间表达式赋给临时变量，分步书写复杂查询</td></tr>
-              <tr><td><b>除法 <span class="en">Division</span></b></td><td><code>r ÷ s</code></td><td>见 6.2 的分步推导。</td></tr>
+              <tr><td><b>除法 <span class="en">Division</span></b></td><td><code>r ÷ s</code></td><td>见下方 6.2 必背公式！</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h3 id="ch6-division" class="lesson-heading"><span>6.2</span> 谁把 DB 和 OS 两门课都选了？</h3>
-        <div class="lesson-term">关系除法 · Division</div>
-        <div class="lesson">
-          <p>先把选课表投影成 (学号, 课程号)，记为 r。必修课清单 s 只有 DB 和 OS。“都选了”允许多选其他课，只要没有漏选任何一门即可。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">假定每人都选齐，再核对实际记录</caption><thead><tr><th scope="col">学号</th><th scope="col">应选 DB</th><th scope="col">应选 OS</th></tr></thead><tbody><tr><td>S1</td><td>已选</td><td>已选</td></tr><tr><td>S2</td><td>已选</td><td>缺少</td></tr></tbody></table></div><div class="mini-table-card"><table><caption class="mini-table-cap">从所有候选人里扣掉有缺项的人</caption><thead><tr><th scope="col">步骤</th><th scope="col">学号</th></tr></thead><tbody><tr><td>在 r 中出现过</td><td>S1、S2</td></tr><tr><td>至少漏选一门</td><td>S2</td></tr><tr><td>最终结果</td><td>S1</td></tr></tbody></table></div></div><p>公式里的乘号列出每人应选的所有组合。第一次相减找出缺口 <code>(S2, OS)</code>，投影出 S2。第二次相减扣掉 S2，留下 S1。这就是 <b>r ÷ s</b>。这里候选人来自 r，若要从全校学生开始核对，需另用 Student 提供候选人。</p>
-        </div>
-        <h4 class="lesson-ref">把两次相减写成通用公式</h4>
+        <h3 id="ch6-division">6.2 关系除法（Division `r ÷ s`）必背定义与基本运算推导</h3>
         <div class="callout algo">
-          <div class="callout-title">📐 关系除法 <code>r(R) ÷ s(S)</code>（其中 <span class="math">S ⊆ R</span>）</div>
+          <div class="callout-title">📐 考试必背：关系除法 `r(R) ÷ s(S)`（其中 <span class="math">S ⊆ R</span>）</div>
           <p><b>直观语义</b>（对应“找出选修了<b>所有</b> CS 课程的学生”等全称量词查询）：</p>
           <ul>
             <li>结果模式为 <span class="math">R - S</span>。</li>
@@ -830,17 +682,9 @@ ranked <span class="kw">AS</span> (
           </ol>
         </div>
 
-        <h3 id="ch6-ext" class="lesson-heading"><span>6.3</span> 为什么 SQL 查出了两个 S1？</h3>
-        <div class="lesson-term">重复行与扩展关系代数 · Bag / Aggregation</div>
-        <div class="lesson">
-          <p>用 <code>SELECT sid FROM Enroll</code> 只留下学号。林夏选了两门课，因此结果里有两次 S1 和一次 S2。SQL 默认保留重复项，称为<b>多重集</b>。</p>
-          <pre><code>SELECT sid, COUNT(*) AS courses
-FROM Enroll GROUP BY sid;</code></pre>
-          <p>按学号分组后数行，得到 S1 选了 2 门、S2 选了 1 门。若先把学号去重再计数，每个人都只剩 1 行。需要统计次数时，先想清楚每行在计数前代表一次选课还是一个人。</p>
-        </div>
-        <h4 class="lesson-ref">投影、聚集与多重集运算的对应关系</h4>
+        <h3 id="ch6-ext">6.3 扩展关系代数、多重集代数与 SQL 对应</h3>
         <ul>
-          <li><b>广义投影 (<span class="en">Generalized Projection</span>)</b>：<span class="math">Π<sub>F<sub>1</sub>, F<sub>2</sub>, …, F<sub>n</sub></sub>(E)</span>，允许在投影列表中使用算术/字符串表达式（如 <code>salary / 12</code>）。</li>
+          <li><b>广义投影 (<span class="en">Generalized Projection</span>)</b>：<span class="math">Π<sub>F<sub>1</sub>, F<sub>2</sub>, …, F<sub>n</sub></sub>(E)</span>，允许在投影列表中使用算术/字符串表达式（如 `salary / 12`）。</li>
           <li><b>聚集运算 (<span class="en">Aggregation</span>)</b>：<code><sub>G1, G2</sub> 𝒢 <sub>F1(A1) as B1, ...</sub> (E)</code>（课堂注：<b>𝒢 左侧是 <code>GROUP BY</code> 属性，右侧是聚集函数</b>，如 <code><sub>dept_name</sub>𝒢<sub>avg(salary) as avg_sal</sub>(instructor)</code>）。</li>
           <li><b>外连接 (<span class="en">Outer Join</span>)</b>：左外连接 <code>r ⟕ s</code>、右外连接 <code>r ⟖ s</code>、全外连接 <code>r ⟗ s</code>。</li>
           <li><b>多重集关系代数 (<span class="en">Multiset RA</span>)</b>：SQL 默认保留重复，对应多重集语义：
@@ -848,29 +692,9 @@ FROM Enroll GROUP BY sid;</code></pre>
               <li>若元组 <span class="math">t</span> 在 <span class="math">r</span> 出现 <span class="math">c<sub>1</sub></span> 次、在 <span class="math">s</span> 出现 <span class="math">c<sub>2</sub></span> 次：<code>r ∪<sub>all</sub> s</code> 出现 <span class="math">c<sub>1</sub> + c<sub>2</sub></span> 次；<code>r ∩<sub>all</sub> s</code> 出现 <span class="math">min(c<sub>1</sub>, c<sub>2</sub>)</span> 次；<code>r −<sub>all</sub> s</code> 出现 <span class="math">max(0, c<sub>1</sub> - c<sub>2</sub>)</span> 次。</li>
             </ul>
           </li>
-          <li><b>元组/域关系演算（TRC/DRC 了解补充）</b>：非过程式形式化语言，如 TRC <span class="math">{t | t ∈ instructor ∧ t[salary] &gt; 80000}</span>；表达式必须满足<b>安全性 (<span class="en">Safety</span>)</b>，即结果中的所有值必须来源于表达式域 <span class="math">dom(P)</span>（有限结果）。</li>
+          <li><b>元组/域关系演算（TRC/DRC 了解补充）</b>：非过程式形式化语言，如 TRC <span class="math">{t \mid t ∈ instructor ∧ t[salary] &gt; 80000}</span>；表达式必须满足<b>安全性 (<span class="en">Safety</span>)</b>，即结果中的所有值必须来源于表达式域 <span class="math">dom(P)</span>（有限结果）。</li>
         </ul>
 
-        <section class="ppt-example" id="ppt-assignment">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 6 章课件 · 第 25–26、43–46 页</a>
-          <h4>用关系代数怎样表示退课、选课和改分？</h4>
-          <p>读 <code>r ← E</code> 时，先用原来的数据计算右边的表达式 E，再把结果作为 r 的新内容。这里 r 的列为 (学号, 课程号, 成绩)，以下三行从同一份原表分别开始。</p>
-          <div class="table-wrap"><table>
-              <thead><tr><th scope="col">操作</th><th scope="col">代数式</th><th scope="col">怎样理解</th></tr></thead>
-              <tbody>
-                <tr><td>退课</td><td>r ← r − D</td><td>D 是筛出来要退掉的完整记录</td></tr>
-                <tr><td>选课</td><td>r ← r ∪ N</td><td>N 是要加入的新记录，列要与 r 相容</td></tr>
-                <tr><td>统一调分</td><td>r ← π<sub>sid, cid, score + 2 → score</sub>(r)</td><td>保留前两列，重新计算成绩列</td></tr>
-              </tbody>
-            </table></div>
-          <p>例如成绩原来是 90 和 70，第三种操作会得到 92 和 72。若只给 DB 调分，先把 DB 行和其他行分开，只对前者做广义投影，再把两部分并起来。这里假设分数已知且调整后仍合法。</p>
-        </section>
-
-        <details class="quick-check" id="check-6">
-          <summary><span>想一想</span>如果必修课只剩 DB，S1 还多选了 OS，关系除法会留下谁？</summary>
-          <p>S1 和 S2 都留下。除法要求覆盖必修清单，额外选修不影响结果。若要求“恰好只选 DB”，还要排除选过其他课的人。</p>
-        </details>
-        <div class="next-reading no-print"><a href="module3-design.html#ch7">继续阅读 · 第 7 章 · 把需求画成图 →</a></div>
         <h3 id="ch6-ex">📝 Chapter 6 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">

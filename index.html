@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>数据库系统 · 从入门到期末复习</title>
+  <title>数据库系统考试交互式复习站 (Ch1–Ch16)</title>
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -30,108 +30,21 @@
   <div class="layout">
     <main class="main-content no-sidebar">
       <div class="page-hero">
-        <div class="eyebrow">Database System Concepts · 第六版　 /　 15 章 · 41 节</div>
-        <h1>数据库系统 · 从选课读懂数据库</h1>
-        <p>从一张选课表开始，跟着三位同学查成绩、选课程、抢最后一个名额。每节先讲一个具体问题，再对照图表和英文术语。章末可以先答一道“想一想”，再做教材习题。</p>
-        <nav class="learning-links" aria-label="学习导航"><a href="module1-basics.html#ch1-file-vs-dbms">从第一节开始 →</a><a href="module2-query.html#ch3-exec-order">试读一条 SQL</a><a href="cheatsheet.html#ppt-guide">课件补充 · 22 例</a><a href="#modules">浏览全部模块</a><a href="#dashboardStats">查看学习进度</a></nav>
-      </div>
-
-      <!-- Module Cards -->
-      <h2 id="modules">按问题学习</h2>
-      <div class="module-grid">
-        <a class="module-card" href="module1-basics.html" data-mod-progress="module1-basics.html">
-          <div>
-            <span class="tag core">模块一 · Ch1–Ch2</span>
-            <h3>基础概念与关系模型</h3>
-            <p>两个学生同名，怎样把成绩发给正确的人？学会读表中的行和列，再用主码和外码把几张表连起来。</p>
-          </div>
-          <div>
-            <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
-            <div class="module-card-foot">
-              <span class="mod-prog-text">加载进度...</span>
-              <span style="color:var(--primary);font-weight:700;">进入模块 →</span>
-            </div>
-          </div>
-        </a>
-
-        <a class="module-card" href="module2-query.html" data-mod-progress="module2-query.html">
-          <div>
-            <span class="tag hot">模块二 · Ch3–Ch6（含Ch5补充）</span>
-            <h3>SQL 实战与关系代数</h3>
-            <p>周宁还没出分，许安根本没选课。用三行数据读懂 NULL、分组和左连接，再用关系代数写出“选齐所有必修课”。</p>
-          </div>
-          <div>
-            <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
-            <div class="module-card-foot">
-              <span class="mod-prog-text">加载进度...</span>
-              <span style="color:var(--primary);font-weight:700;">进入模块 →</span>
-            </div>
-          </div>
-        </a>
-
-        <a class="module-card" href="module3-design.html" data-mod-progress="module3-design.html">
-          <div>
-            <span class="tag hot">模块三 · Ch7–Ch8</span>
-            <h3>E-R 模型与关系规范化</h3>
-            <p>成绩应该记在哪张表？从一张 E-R 图出发，找出能确定整行的列，试着把宽表拆开，再检查能否拼回原样。</p>
-          </div>
-          <div>
-            <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
-            <div class="module-card-foot">
-              <span class="mod-prog-text">加载进度...</span>
-              <span style="color:var(--primary);font-weight:700;">进入模块 →</span>
-            </div>
-          </div>
-        </a>
-
-        <a class="module-card" href="module4-storage-query.html" data-mod-progress="module4-storage-query.html">
-          <div>
-            <span class="tag hot">模块四 · Ch10–Ch13</span>
-            <h3>存储、索引与查询优化</h3>
-            <p>查一条成绩要读多少页？看 B+ 树怎样插入新键，再动手算一次外排序和连接的读写次数。</p>
-          </div>
-          <div>
-            <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
-            <div class="module-card-foot">
-              <span class="mod-prog-text">加载进度...</span>
-              <span style="color:var(--primary);font-weight:700;">进入模块 →</span>
-            </div>
-          </div>
-        </a>
-
-        <a class="module-card" href="module5-txn-recovery.html" data-mod-progress="module5-txn-recovery.html">
-          <div>
-            <span class="tag hot">模块五 · Ch14–Ch16</span>
-            <h3>事务、并发控制与故障恢复</h3>
-            <p>最后一个名额被两人同时点中，谁能选上？顺着读写顺序画前驱图，再看事务如何加锁、断电后如何恢复。</p>
-          </div>
-          <div>
-            <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
-            <div class="module-card-foot">
-              <span class="mod-prog-text">加载进度...</span>
-              <span style="color:var(--primary);font-weight:700;">进入模块 →</span>
-            </div>
-          </div>
-        </a>
-
-        <a class="module-card" href="cheatsheet.html" style="border-color:#93c5fd;background:linear-gradient(135deg,var(--surface),var(--primary-soft));">
-          <div>
-            <span class="tag prof">速查 · 公式与术语</span>
-            <h3>考前速查表</h3>
-            <p>按章节查重点，按英文术语找中文含义。忘了公式怎么来的，可以从公式卡片直接回到分步例题。</p>
-          </div>
-          <div class="module-card-foot">
-            <span>支持 <code>Ctrl+P</code> 一键打印小册子</span>
-            <span style="color:var(--primary);font-weight:700;">打开速查表 →</span>
-          </div>
-        </a>
+        <div class="eyebrow">Database System Concepts (6th Ed.) · Interactive Exam Review Hub</div>
+        <h1>大三上《数据库系统》期末复习笔记</h1>
+        <p>基于全部 14 份课程 PPT（含 <code>ch4-li.ppt</code> 及各章课堂中文批注与重点标注）、第六版教材（补齐第 5 章 Advanced SQL）以及官方课后习题解答整理。采用<b>中文核心精讲 + 英文卷必识术语 + 折叠自测刷题</b>模式，完全离线可用。</p>
+        <div class="hero-meta">
+          <span class="tag core">📚 覆盖 Ch1–Ch8, Ch10–Ch16（共 15 章）</span>
+          <span class="tag prof">🎯 已提取全部 PPT 课堂重点 &amp; “了解”项标注</span>
+          <span class="tag hot">🔤 适配英文试卷：英文原题 + 中文导读 + 双语解析</span>
+        </div>
       </div>
 
       <!-- Progress Dashboard -->
       <section id="dashboardStats">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
-          <h2 style="margin:0;border:none;padding:0;">学习进度</h2>
-          <button class="btn-sm" id="resetProgressBtn">重置进度</button>
+          <h2 style="margin:0;border:none;padding:0;">📊 复习进度仪表盘（自动保存在本机浏览器）</h2>
+          <button class="btn-sm" id="resetProgressBtn">↺ 重置所有打卡进度</button>
         </div>
         <div class="stats-grid">
           <div class="stat-card">
@@ -157,8 +70,106 @@
         </div>
       </section>
 
-      <p class="study-note">章节和教材习题的标记保存在当前浏览器。每章的“想一想”可以反复作答，不计入习题进度。按 <kbd>Ctrl + K</kbd> 可搜索术语、例子或题号。</p>
-      <p class="study-note">内容范围为第 1–8 章和第 10–16 章，沿用课程课件、《数据库系统概念》第六版和课后习题，第 5 章按教材补充。</p>
+      <!-- Module Cards -->
+      <h2>🗂️ 五大知识模块 + 考前冲刺总表</h2>
+      <div class="module-grid">
+        <a class="module-card" href="module1-basics.html" data-mod-progress="module1-basics.html">
+          <div>
+            <span class="tag core">模块一 · Ch1–Ch2</span>
+            <h3>基础概念与关系模型</h3>
+            <p>文件系统 7 大缺陷、三级抽象与物理/逻辑数据独立性、超码/候选码/主码/外码辨析、University 经典数据库全景模式图。</p>
+          </div>
+          <div>
+            <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+            <div class="module-card-foot">
+              <span class="mod-prog-text">加载进度...</span>
+              <span style="color:var(--primary);font-weight:700;">开始复习 →</span>
+            </div>
+          </div>
+        </a>
+
+        <a class="module-card" href="module2-query.html" data-mod-progress="module2-query.html">
+          <div>
+            <span class="tag hot">模块二 · Ch3–Ch6（含Ch5补充）</span>
+            <h3>SQL 实战与关系代数</h3>
+            <p>SQL 逻辑执行顺序、三值逻辑、外连接 (<code>NATURAL/USING/ON</code>)、视图与角色权限、第 5 章触发器/递归/OLAP，以及关系代数与除法 <code>÷</code>。</p>
+          </div>
+          <div>
+            <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+            <div class="module-card-foot">
+              <span class="mod-prog-text">加载进度...</span>
+              <span style="color:var(--primary);font-weight:700;">开始复习 →</span>
+            </div>
+          </div>
+        </a>
+
+        <a class="module-card" href="module3-design.html" data-mod-progress="module3-design.html">
+          <div>
+            <span class="tag hot">模块三 · Ch7–Ch8</span>
+            <h3>E-R 模型与关系规范化</h3>
+            <p>E-R 图符号（弱实体/基数箭头/全参与）与转表合并规则；Armstrong 公理、求全部候选码四步法、正则覆盖、无损/保依赖、BCNF &amp; 3NF 分解。</p>
+          </div>
+          <div>
+            <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+            <div class="module-card-foot">
+              <span class="mod-prog-text">加载进度...</span>
+              <span style="color:var(--primary);font-weight:700;">开始复习 →</span>
+            </div>
+          </div>
+        </a>
+
+        <a class="module-card" href="module4-storage-query.html" data-mod-progress="module4-storage-query.html">
+          <div>
+            <span class="tag hot">模块四 · Ch10–Ch13</span>
+            <h3>存储、索引与查询优化</h3>
+            <p>磁盘 I/O 与分槽页、主/辅助与稠密/稀疏索引、B+ 树插入分裂、选择 A1–A6 与外排序/五大 Join 代价公式、关系代数等价变换与 <span class="math">V(A,r)</span> 估算。</p>
+          </div>
+          <div>
+            <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+            <div class="module-card-foot">
+              <span class="mod-prog-text">加载进度...</span>
+              <span style="color:var(--primary);font-weight:700;">开始复习 →</span>
+            </div>
+          </div>
+        </a>
+
+        <a class="module-card" href="module5-txn-recovery.html" data-mod-progress="module5-txn-recovery.html">
+          <div>
+            <span class="tag hot">模块五 · Ch14–Ch16</span>
+            <h3>事务、并发控制与故障恢复</h3>
+            <p>ACID 与事务状态图、前驱图判冲突可串行化、可恢复/无级联、2PL 家族与树协议、死锁预防 (Wait-Die/Wound-Wait)、带检查点的 Redo/Undo 两阶段恢复。</p>
+          </div>
+          <div>
+            <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+            <div class="module-card-foot">
+              <span class="mod-prog-text">加载进度...</span>
+              <span style="color:var(--primary);font-weight:700;">开始复习 →</span>
+            </div>
+          </div>
+        </a>
+
+        <a class="module-card" href="cheatsheet.html" style="border-color:#93c5fd;background:linear-gradient(135deg,var(--surface),var(--primary-soft));">
+          <div>
+            <span class="tag prof">考前 2 小时冲刺必备</span>
+            <h3>⚡ 考前终极速查表 (Cheatsheet)</h3>
+            <p>一页纸浓缩：老师 PPT 全部“重点/了解”划纲清单、7 大必考计算公式与口诀、易混淆概念对比表，以及 60+ 英文卷高频专业词双语速查。</p>
+          </div>
+          <div class="module-card-foot">
+            <span>支持 <code>Ctrl+P</code> 一键打印小册子</span>
+            <span style="color:var(--primary);font-weight:700;">打开速查表 →</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Study Strategy -->
+      <div class="callout concept">
+        <div class="callout-title">💡 推荐考前高效复习路线（适配英文试卷）</div>
+        <ol>
+          <li><b>先攻最容易拿满分的大题（模块三 + 模块五）</b>：Ch8 候选码/BCNF/3NF 分解、Ch14 前驱图、Ch15 2PL 与死锁、Ch16 Checkpoint Redo/Undo 都是<b>纯套路题</b>，按笔记里的算法模板刷完对应习题即可稳拿高分。</li>
+          <li><b>再攻模块二 + 模块四核心计算</b>：熟练 SQL 嵌套/外连接/聚集坑点与关系代数除法 <code>÷</code>；记牢 Ch11 B+ 树分裂口诀、Ch12 BNLJ/Merge-Join 代价公式与 Ch13 连接行数估算公式。</li>
+          <li><b>考前最后 2 小时通读《考前速查表》</b>：重点扫一遍 60+ 英文核心术语（防止看懂概念却不认识英文题干单词），并把标记为 <b>⭐ 待二刷</b> 的题目再快速过一遍！</li>
+        </ol>
+      </div>
     </main>
   </div>
 

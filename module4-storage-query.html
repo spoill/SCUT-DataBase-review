@@ -68,8 +68,12 @@
       <div class="page-hero">
         <div class="eyebrow">Module 4 · Storage, B+-Trees, Query Processing &amp; Optimization</div>
         <h1>模块四：存储、索引与查询优化 (Ch10–Ch13)</h1>
-        <p>在一万条选课记录里找林夏的成绩，数据库要读多少页？从一页数据怎么存开始，再看索引怎样指路，最后用读写次数比较不同的查询方案。</p>
-        <nav class="learning-links" aria-label="学习导航"><a href="#ch10">第 10 章 · 数据页</a><a href="#ch11">第 11 章 · 索引</a><a href="#ch12">第 12 章 · 计算读写次数</a><a href="#ch13">第 13 章 · 选择查询方案</a></nav>
+        <p>硬核画图与计算题集中区：覆盖 B+ 树构建/插入分裂、外排序归并、五大 Join 算法 I/O 代价公式、关系代数等价优化与连接大小估算。</p>
+        <div class="hero-meta">
+          <span class="tag core">📘 PPT: ch10-li ~ ch13-li.ppt</span>
+          <span class="tag hot">🔥 必考计算/画图：B+树插入 / Join 代价 / V(A,r) 估算</span>
+          <span class="tag prof">🎯 老师提示：B+树删除/Hash-Join 了解；递归划分不太可能考</span>
+        </div>
       </div>
 
       <!-- ==================== CHAPTER 10 ==================== -->
@@ -79,14 +83,7 @@
           <button class="status-btn chapter-status-btn" data-id="ch-10">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch10-disk" class="lesson-heading"><span>10.1</span> 只查一条成绩，为什么要读一整页？</h3>
-        <div class="lesson-term">磁盘块、缓冲区与读写代价 · Block / Buffer</div>
-        <div class="lesson">
-          <p>把选课表想成一本分页的名册。程序要看其中一行，数据库通常先把这行所在的一整块数据读进内存。这里按一页对应一个磁盘块计算，磁盘和内存之间的一次读或写记作一次块传输。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">缓冲区开始为空，且能留住两页</caption><thead><tr><th scope="col">依次查找</th><th scope="col">页号</th><th scope="col">是否从磁盘读取</th></tr></thead><tbody><tr><td>林夏的 DB 成绩</td><td>7</td><td>是，读第 7 页</td></tr><tr><td>林夏的 OS 成绩</td><td>7</td><td>否，内存中已有</td></tr><tr><td>周宁的 DB 成绩</td><td>12</td><td>是，读第 12 页</td></tr></tbody></table></div></div><p>查了三条记录，只读了两次磁盘。留在内存里备用的空间叫<b>缓冲区</b>。如果改过内存中的第 7 页，还没写回磁盘，它就叫<b>脏页</b>。把它腾给别的页之前，需要妥善保存改动。</p>
-          <p>若 1,000 行按每页 40 行装满，全表读一遍要读 25 页。后面计算查询代价时，先分清题目给的是行数还是块数。</p>
-        </div>
-        <h4 class="lesson-ref">机械磁盘读一次数据，时间花在哪里</h4>
+        <h3 id="ch10-disk">10.1 磁盘访问模型与缓冲区管理（Disk &amp; Buffer Manager）</h3>
         <div class="callout prof">
           <div class="callout-title">🎯 老师 PPT 课堂小结（ch10-li.ppt Slide 9）</div>
           <ul>
@@ -105,37 +102,13 @@
         <ul>
           <li><b>缓冲区替换策略 (<span class="en">Buffer-Replacement Policies</span>)</b>：
             <ul>
-              <li>OS 常用 <b>LRU</b>（最近最少使用），但在数据库的<b>嵌套循环连接 (<span class="en">Nested-Loop Join</span>)</b> 中，内表每次从头顺序扫一遍，若扫描的页数超过可用缓冲页数，循环顺序访问可能让 LRU 的命中率降到 0。</li>
-              <li>可考虑 <b>MRU</b>（优先替换最近用过的页）或 <b>Toss-Immediate</b>（用完即释放）。正在使用的页可以暂时钉住（Pinned Block），以免被替换。</li>
+              <li>OS 常用 <b>LRU</b>（最近最少使用），但在数据库的<b>嵌套循环连接 (<span class="en">Nested-Loop Join</span>)</b> 中，内表每次从头顺序扫一遍，LRU 会导致<b>0% 命中率（每次都淘汰即将马上用到的块）</b>！</li>
+              <li>此时应采用 <b>MRU</b>（最近最多使用）或 <b>Toss-Immediate</b>（用完即丢）策略，并用 <b>Pinned Block（钉住块）</b> 禁止正在使用的块被写回磁盘。</li>
             </ul>
           </li>
         </ul>
 
-        <section class="ppt-example" id="ppt-lru">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 10 章课件 · 第 10–12 页</a>
-          <h4>缓存明明能装两页，为什么一次也没命中？</h4>
-          <p>假设缓冲区最初为空，只有两个位置，按 A、B、C、A、B、C 的顺序访问。LRU 每次淘汰最久没用的页。把刚用过的页写在右边，跟着算一遍。</p>
-          <div class="table-wrap"><table>
-              <thead><tr><th scope="col">本次访问</th><th scope="col">处理后留在缓冲区</th><th scope="col">淘汰谁</th></tr></thead>
-              <tbody>
-                <tr><td>A</td><td>A</td><td>无</td></tr>
-                <tr><td>B</td><td>A、B</td><td>无</td></tr>
-                <tr><td>C</td><td>B、C</td><td>A</td></tr>
-                <tr><td>A</td><td>C、A</td><td>B</td></tr>
-                <tr><td>B</td><td>A、B</td><td>C</td></tr>
-                <tr><td>C</td><td>B、C</td><td>A</td></tr>
-              </tbody>
-            </table></div>
-          <p>每次要用的页恰好刚被淘汰，六次都没命中。若能容纳三页，第二遍就会全部命中。因此“零命中”取决于访问顺序和容量。嵌套循环反复扫内表时，系统还可考虑优先替换最近用完的页（MRU），或在明确不再需要某页时立即释放它（Toss-immediate）。</p>
-        </section>
-
-        <h3 id="ch10-records" class="lesson-heading"><span>10.2</span> 一条记录换了位置，索引还能找到它吗？</h3>
-        <div class="lesson-term">变长记录与分槽页 · Slotted Page</div>
-        <div class="lesson">
-          <p>学生的联系地址有长有短。删掉一条记录后，页内会留下空隙。为了凑出连续空间，系统可能把其他记录往一起挪。如果索引直接写着“从第 860 字节开始读”，搬完就指错了位置。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">同一页内整理空间，偏移量以字节计</caption><thead><tr><th scope="col">时刻</th><th scope="col">索引保存的地址</th><th scope="col">槽 3 记录的偏移量</th></tr></thead><tbody><tr><td>移动前</td><td>第 7 页，槽 3</td><td>860</td></tr><tr><td>移动后</td><td>第 7 页，槽 3</td><td>940</td></tr></tbody></table></div></div><p>槽是页头目录里的一项，记着记录的起点和长度。索引先找到第 7 页，再读槽 3，就能找到现在的位置。只要页号和槽号没变，这次整理只需更新槽里的信息。若搬到了另一页，就要另行处理原来的引用。</p>
-        </div>
-        <h4 class="lesson-ref">定长记录与变长记录分别怎样安排空间</h4>
+        <h3 id="ch10-records">10.2 记录与文件组织（Records &amp; Slotted-Page）</h3>
         <ul>
           <li><b>定长记录 (<span class="en">Fixed-Length Records</span>)</b>：删除记录有三种方法：① 后续记录全部前移（开销大）；② 最后一条记录移至空位（破坏顺序）；③ <b>空闲链表 (<span class="en">Free List</span>)</b>（文件头存第一个空槽指针，空槽内串接下一个空槽，推荐！）。</li>
           <li><b>变长记录 (<span class="en">Variable-Length Records</span>)</b>：定长字段放前面，变长字段用 <code>(offset, length)</code> 指针 + <code>null bitmap</code> 存后面。</li>
@@ -148,27 +121,6 @@
           <li><b>文件组织</b>：堆文件 (<span class="en">Heap</span>)、顺序文件 (<span class="en">Sequential</span>，按搜索码排序+指针链维护顺序)、散列文件 (<span class="en">Hashing</span>)、<b>多表聚簇 (<span class="en">Multitable Clustering</span>)</b>（把常连接的父子表元组交错存在同一块中，加速连接但拖慢单表扫描）。</li>
         </ul>
 
-        <section class="ppt-example" id="ppt-catalog">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 10 章课件 · 第 23–24 页</a>
-          <h4>查询还没开始，系统怎么知道表里有哪些列？</h4>
-          <p>输入 <code>SELECT score FROM Enroll</code> 后，系统要先确认表和列存在，再判断可用的读取方式。描述数据的数据叫<b>元数据</b>，记录这些信息的系统目录也叫数据字典。</p>
-          <div class="table-wrap"><table>
-              <thead><tr><th scope="col">想回答的问题</th><th scope="col">需要查的目录信息</th></tr></thead>
-              <tbody>
-                <tr><td>score 是数字还是文字？</td><td>列名、类型和长度</td></tr>
-                <tr><td>能不能再插入同一人的同一门课？</td><td>主码、唯一约束和外码</td></tr>
-                <tr><td>有没有按课程号查找的捷径？</td><td>索引类型及所含列</td></tr>
-                <tr><td>估计要读多少数据？</td><td>行数、页数和列值分布等统计信息</td></tr>
-              </tbody>
-            </table></div>
-          <p>“林夏考了 90”是业务数据，“score 是整数列”是元数据。目录里的统计信息可能只在某些时刻更新，所以优化器的估计和查询实际行数可以不同。</p>
-        </section>
-
-        <details class="quick-check" id="check-10">
-          <summary><span>想一想</span>缓冲区开始为空，能同时留两页，先后访问第 7、12、7、12 页，读几次磁盘？</summary>
-          <p>只读两次。前两次各装入一页，后两次都命中缓冲区。如果只能留一页，交替访问会让刚装入的页不断被替换，就要读四次。</p>
-        </details>
-        <div class="next-reading no-print"><a href="#ch11">继续阅读 · 第 11 章 · 索引 →</a></div>
         <h3 id="ch10-ex">📝 Chapter 10 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">
@@ -213,14 +165,7 @@
           <button class="status-btn chapter-status-btn" data-id="ch-11">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch11-ordered" class="lesson-heading"><span>11.1</span> 只有每页的第一个学号，怎么找到 104？</h3>
-        <div class="lesson-term">有序索引、稠密索引与稀疏索引 · Ordered Index</div>
-        <div class="lesson">
-          <p>索引像名册前的目录，保存用来查找的值以及对应位置。假设数据已经按学号从小到大存放，目录可以只记每页第一条记录。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">稀疏索引</caption><thead><tr><th scope="col">起始学号</th><th scope="col">页号</th></tr></thead><tbody><tr><td>101</td><td>P1</td></tr><tr><td>105</td><td>P2</td></tr><tr><td>109</td><td>P3</td></tr></tbody></table></div><div class="mini-table-card"><table><caption class="mini-table-cap">按学号排序的数据页</caption><thead><tr><th scope="col">页号</th><th scope="col">页中学号</th></tr></thead><tbody><tr><td>P1</td><td>101，102，103，104</td></tr><tr><td>P2</td><td>105，106，107，108</td></tr><tr><td>P3</td><td>109，110，111，112</td></tr></tbody></table></div></div><p>在目录中找不超过 104 的最大值，得到 101，去 P1 页内再找即可。只有一部分查找值有目录项，这叫<b>稀疏索引</b>。</p>
-          <p>如果改按姓名查，数据页的先后无法告诉你“林夏”在哪一页。此时可以为每个不同姓名建一个目录项，再指向所有同名记录。这样每个查找值都有对应项，叫<b>稠密索引</b>。</p>
-        </div>
-        <h4 class="lesson-ref">一个维度看数据顺序，另一个维度看目录覆盖范围</h4>
+        <h3 id="ch11-ordered">11.1 有序索引核心辨析（Primary vs Secondary / Dense vs Sparse）</h3>
         <div class="table-wrap">
           <table>
             <thead>
@@ -248,26 +193,9 @@
           </table>
         </div>
 
-        <section class="ppt-example" id="ppt-composite">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 11 章课件 · 第 9、14–20、36–38、67 页</a>
-          <h4>两个单列索引和一个复合索引有什么区别？</h4>
-          <p>课件要查金融系里工资为 80,000 的教师。可以先按院系找人再核对工资，也可以分别找到两份记录指针列表并取交集。若经常同时查这两列，可以考虑建一个复合索引。</p>
-          <pre><code>CREATE INDEX dept_salary ON instructor (dept_name, salary);</code></pre>
-          <p><b>按字典序看一遍。</b>先排院系，同系内再排工资。假设索引顺序是 (CS, 70000)、(CS, 80000)、(Finance, 65000)、(Finance, 80000)。查 Finance 且工资低于 80,000，只要在 Finance 这一段里找。若只查工资为 80,000，两条结果却分散在不同院系中。</p>
-          <p><b>多级索引解决另一个问题。</b>当目录本身跨了很多页，再给目录页建一层稀疏目录。它说的是有几层，复合索引说的是每个键由几列组成。同一个索引可以同时是多列、多级的。</p>
-          <p>同一工资对应多位教师时，课件第 9 页画了一个指针桶。目录项先找到桶，桶内每个指针再指向一条实际记录。记录可能散在不同页，找到目录项后仍有读取数据页的成本。</p>
-        </section>
-
-        <h3 id="ch11-bplus" class="lesson-heading"><span>11.2</span> 一页放满后，再插入一个键会怎样？</h3>
-        <div class="lesson-term">B+ 树的查找与分裂 · B+ Tree</div>
-        <div class="lesson">
-          <p>目录太大时，也需要一层目录来查它。B+ 树的内部节点指明该走哪条路，最下方的叶节点存放有序的键和对应记录的指针。这里采用教材的记法，阶数 4 表示内部节点最多 4 个孩子，叶节点最多放 3 个键。</p>
-          <ol class="lesson-steps"><li>原树只有一个叶节点 <code>[10, 20, 30]</code>。插入 25，排好后得到 <code>[10, 20, 25, 30]</code>，超过容量。</li><li>分成左右两个叶节点 <code>[10, 20] → [25, 30]</code>，用箭头把它们按顺序串起来。</li><li>把右叶最小键 25 <b>复制</b>到新根。查找值小于 25 走左边，大于或等于 25 走右边。叶子里仍保留 25，所以查 25 可以找到记录。</li></ol>
-          <p>试着查 18 到 28。先定位左叶，读出 20，沿箭头读到右叶的 25，看到 30 就能停。内部节点分裂时，起分界作用的键会<b>上移</b>到父层，这与叶子保留记录入口的做法不同。</p>
-        </div>
-        <h4 class="lesson-ref">对照节点容量表和分裂示意图</h4>
+        <h3 id="ch11-bplus">11.2 B+ 树索引（必考计算与画图！）</h3>
         <div class="callout algo">
-          <div class="callout-title">📐 阶数（指针数）为 <span class="math">n</span> 的 B+ 树节点容量表</div>
+          <div class="callout-title">📐 必背：阶数（指针数）为 <span class="math">n</span> 的 B+ 树节点容量表</div>
           <div class="table-wrap" style="margin:8px 0 4px;">
             <table>
               <thead>
@@ -347,36 +275,17 @@
                 <li>非叶节点满（放入新指针后共 <span class="math">n+1</span> 个指针、<span class="math">n</span> 个键）：左节点保留前 <span class="math">⌈ (n+1)/2 ⌉</span> 个指针，中间那个键<b>上移</b>给父节点，右节点拿走剩余指针与键。</li>
               </ul>
             </li>
-            <li><b>B+ 树删除（第 49–55 页）</b>：老师专门标注了 <b><code>Updates on B+-Trees: Deletion 了解</code></b>（理解核心思路：按课件算法，节点低于下限时，若能与相邻兄弟合为一个节点就合并，否则重新分配键并更新分隔键）。</li>
+            <li><b>B+ 树删除（Slide 48）</b>：老师专门标注了 <b><code>Updates on B+-Trees: Deletion 了解</code></b>（理解核心思路：删后少于下限时先尝试向兄弟借键重新分布 Redistribute，借不了就合并 Coalesce）。</li>
           </ul>
         </div>
 
-        <section class="ppt-example" id="ppt-deleteleaf">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 11 章课件 · 第 49–53 页</a>
-          <h4>删掉一个键，为什么连根节点也会变？</h4>
-          <p>沿用 4 阶树的例子。根里只有分隔键 25，两片叶子是 [10, 20] 和 [25, 30]。非根叶至少要有 ⌈(4 − 1) ÷ 2⌉ = 2 个键。</p>
-          <p><b>删除 10 后</b>，左叶只剩 20，低于下限。左右合计三个键，正好装得进一片叶子。把它们合成 [20, 25, 30]，父节点删掉对应的分隔键和多余的指针。</p>
-          <p><b>根只剩一个孩子</b>，让这个孩子成为新根，整棵树就少了一层。若相邻节点的键合起来超过容量，则可以在兄弟间重新分配，并更新父层分隔键。课件把删除列为了解，重点是看懂何时合并、何时调整边界。</p>
-        </section>
-
-        <h3 id="ch11-hash" class="lesson-heading"><span>11.3</span> 按学号查一个人和查一段人，有什么区别？</h3>
-        <div class="lesson-term">散列函数与桶 · Static Hashing</div>
-        <div class="lesson">
-          <p>假设有 4 个存放记录的桶，按学号除以 4 的余数分配。查 105 时，余数为 1，直接去 1 号桶找。109 的余数也是 1，因此到了桶里仍要核对完整学号。这叫<b>散列冲突</b>。</p>
-          <p>如果要查 104 到 107，余数依次是 0、1、2、3，四个桶都得访问。相邻学号在这里会分散开。B+ 树则能先找到 104，再沿叶节点往后读。选索引之前，先看查询主要是精确匹配还是范围查找。</p>
-        </div>
-        <h4 class="lesson-ref">桶装不下时怎样处理溢出</h4>
+        <h3 id="ch11-hash">11.3 静态散列（Static Hashing）vs 有序索引</h3>
         <ul>
           <li><b>散列溢出 (<span class="en">Bucket Overflow</span>)</b> 原因：桶数不足或数据倾斜 (<span class="en">Skew</span>)。解决方法：<b>闭地址法（溢出桶链 <span class="en">Overflow Chaining</span>，数据库最常用）</b> vs 开地址法（线性探测，删除麻烦，数据库少用）。</li>
           <li><b>静态散列缺点</b>：桶数固定，数据增长后性能急剧下降，需昂贵的全局重构（动态散列如 Extendable Hashing 解决此问题）。</li>
-          <li><b>选型对比</b>：等值查询（<code>A = v</code>）→ <b>Hash 索引</b> 在散列均匀、溢出少时平均查找代价接近常数；<b>范围查询（<code>v1 ≤ A ≤ v2</code>）与前缀/排序查询</b> → 可利用 B+ 树等有序索引。普通散列索引无法直接按键的大小顺序扫描。。</li>
+          <li><b>选型对比</b>：等值查询（<code>A = v</code>）→ <b>Hash 索引</b> <span class="math">O(1)</span> 最快；<b>范围查询（<code>v1 ≤ A ≤ v2</code>）与前缀/排序查询</b> → <b>必须用 B+ 树</b>（Hash 完全不支持范围查询！）。</li>
         </ul>
 
-        <details class="quick-check" id="check-11">
-          <summary><span>想一想</span>树根只有分隔键 25，叶子是 [10, 20] 和 [25, 30]。查 25 时能在根直接结束吗？</summary>
-          <p>不能。这里根上的 25 负责指路，等于 25 时要进入右叶，才能拿到记录指针。</p>
-        </details>
-        <div class="next-reading no-print"><a href="#ch12">继续阅读 · 第 12 章 · 计算读写次数 →</a></div>
         <h3 id="ch11-ex">📝 Chapter 11 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">
@@ -448,13 +357,7 @@
           <button class="status-btn chapter-status-btn" data-id="ch-12">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch12-sel" class="lesson-heading"><span>12.1</span> 查一个学号，扫描和索引各要读几块？</h3>
-        <div class="lesson-term">查询计划与选择算法 · Query Processing</div>
-        <div class="lesson">
-          <p>假设学生表占 100 个块，学号唯一，B+ 树从根到叶需读 3 个索引块，记录另存在数据页中。先假设缓冲区为空，目标确实存在。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">查一条记录的两种路径</caption><thead><tr><th scope="col">路径</th><th scope="col">要读什么</th><th scope="col">块传输次数</th></tr></thead><tbody><tr><td>顺序扫描</td><td>从头读到找到为止</td><td>平均约 50，最坏 100</td></tr><tr><td>索引查找</td><td>根、中间节点、叶节点、数据页</td><td>3 + 1 = 4</td></tr></tbody></table></div></div><p>如果改查一个大院系的全部学生，而且他们分散在许多页中，走辅助索引就可能频繁换页。顺序扫描虽然读的块多，却可以连续读。比较耗时还要把定位所需的<b>寻道时间</b>和实际搬运数据的<b>传输时间</b>分别算进去。</p>
-        </div>
-        <h4 class="lesson-ref">对照 A1–A6，先选场景再代入数值</h4>
+        <h3 id="ch12-sel">12.1 查询处理三步与选择算法 A1–A6 代价速查表</h3>
         <p>查询处理三步骤：<b>① Parsing and translation</b>（语法解析转关系代数）→ <b>② Optimization</b>（选最优执行计划）→ <b>③ Evaluation</b>（执行引擎求值）。记 <span class="math">t<sub>T</sub></span> = 传 1 块时间，<span class="math">t<sub>S</sub></span> = 寻道 1 次时间，<span class="math">b<sub>r</sub></span> = 表 <span class="math">r</span> 块数，<span class="math">h</span> = B+ 树高。</p>
         <div class="table-wrap">
           <table>
@@ -472,16 +375,9 @@
           </table>
         </div>
 
-        <h3 id="ch12-sort-join" class="lesson-heading"><span>12.2</span> 内存只有 4 块，怎样排好 20 块数据？</h3>
-        <div class="lesson-term">外部归并排序与块嵌套循环连接 · External Sort / Join</div>
-        <div class="lesson">
-          <p>内存装不下整张表，就先排好一小段，再把有序段合起来。每次归并给输出留 1 块，余下 3 块各读一个输入段，所以一趟最多三路归并。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">最后的结果直接交给下一个操作</caption><thead><tr><th scope="col">阶段</th><th scope="col">有序段数量</th><th scope="col">读块</th><th scope="col">写块</th></tr></thead><tbody><tr><td>每次排 4 块</td><td>20 ÷ 4 = 5</td><td>20</td><td>20</td></tr><tr><td>第一趟归并</td><td>5 段合成 2 段</td><td>20</td><td>20</td></tr><tr><td>第二趟归并</td><td>2 段合成 1 段</td><td>20</td><td>0</td></tr></tbody></table></div></div><p>合计 40 + 40 + 20 = <b>100 次块传输</b>。若题目要求把最终结果写回磁盘，再加 20 次。公式里的归并趟数是 2，最初分段单独计费。</p>
-          <p>同样的 4 块内存做<b>块嵌套循环连接</b>时，要给内表和输出各留 1 块，外表一次能装 2 块。若外表 5 块、内表 10 块，就要分 3 批，每批扫一遍内表。总计读 5 + 3 × 10 = <b>35 块</b>，这里忽略结果写出。</p>
-        </div>
-        <h4 class="lesson-ref">把内存分配和重复扫描次数对应到公式</h4>
+        <h3 id="ch12-sort-join">12.2 外部归并排序（External Sort-Merge）与五大 Join 算法代价</h3>
         <div class="callout algo">
-          <div class="callout-title">📐 公式：外部归并排序（内存 <span class="math">M</span> 块，关系共 <span class="math">b<sub>r</sub></span> 块）</div>
+          <div class="callout-title">📐 必背公式：外部归并排序（内存 <span class="math">M</span> 块，关系共 <span class="math">b<sub>r</sub></span> 块）</div>
           <ul>
             <li><b>阶段 1（生成初始有序归并段 Runs）</b>：每段占 <span class="math">M</span> 块，共产生 <span class="math">N = ⌈ b<sub>r</sub> / M ⌉</span> 个初始段（读写各 <span class="math">b<sub>r</sub></span> 块，寻道 <span class="math">2⌈ b<sub>r</sub> / M ⌉</span>）。</li>
             <li><b>阶段 2（多路归并 Merge）</b>：若每次每段留 1 块缓冲，最多可做 <span class="math">(M - 1)</span> 路归并，共需归并趟数 = <b><span class="math">⌈ log<sub>M-1</sub>(b<sub>r</sub> / M) ⌉</span></b>。</li>
@@ -502,10 +398,10 @@
                 <td>若小表能全放进内存：<span class="math">b<sub>r</sub> + b<sub>s</sub></span> 传输 + 2 次寻道（小表放内层）。</td>
               </tr>
               <tr>
-                <td><b>Block Nested-Loop Join</b><br>块嵌套循环连接</td>
+                <td><b>Block Nested-Loop Join</b><br>块嵌套循环连接（🔥必考）</td>
                 <td>任意连接</td>
                 <td>传输：<span class="math">b<sub>r</sub> · b<sub>s</sub> + b<sub>r</sub></span><br>寻道：<span class="math">2 b<sub>r</sub></span></td>
-                <td>用 <span class="math">M-2</span> 块读外层 <span class="math">r</span>：<br>传输：<b><span class="math">⌈ b<sub>r</sub> / (M-2) ⌉ · b<sub>s</sub> + b<sub>r</sub></span></b><br>寻道：<span class="math">2⌈ b<sub>r</sub> / (M-2) ⌉</span>（比较两种外表选择的实际代价）</td>
+                <td>用 <span class="math">M-2</span> 块读外层 <span class="math">r</span>：<br>传输：<b><span class="math">⌈ b<sub>r</sub> / (M-2) ⌉ · b<sub>s</sub> + b<sub>r</sub></span></b><br>寻道：<span class="math">2⌈ b<sub>r</sub> / (M-2) ⌉</span>（<b>把块数少的小表放外层!</b>）</td>
               </tr>
               <tr>
                 <td><b>Indexed NLJ</b><br>索引嵌套循环连接</td>
@@ -513,7 +409,7 @@
                 <td colspan="2">Cost = <b><span class="math">b<sub>r</sub>(t<sub>T</sub> + t<sub>S</sub>) + n<sub>r</sub> · c</span></b>（<span class="math">c</span> 为在 <span class="math">s</span> 上做一次索引选择的代价；选元组数 <span class="math">n<sub>r</sub></span> 更少的作外层）。</td>
               </tr>
               <tr>
-                <td><b>Merge-Join</b><br>归并连接</td>
+                <td><b>Merge-Join</b><br>归并连接（🔥必考）</td>
                 <td>仅等值/自然连接</td>
                 <td colspan="2">已排好序时仅需归并代价：<b><span class="math">b<sub>r</sub> + b<sub>s</sub></span> 传输</b> + <span class="math">⌈ b<sub>r</sub>/b<sub>b</sub> ⌉ + ⌈ b<sub>s</sub>/b<sub>b</sub> ⌉</span> 寻道；未排序需加上两表外部排序代价！</td>
               </tr>
@@ -526,38 +422,8 @@
           </table>
         </div>
 
-        <p><b>表达式求值方式</b>：<b>物化 (<span class="en">Materialization</span>)</b> 保存中间结果再给上层读，若需写盘就会增加 I/O；<b>流水线 (<span class="en">Pipelining</span>)</b> 将多个运算符连接起来边算边传（分 <b>Demand-driven / Lazy 拉模式</b> 迭代器 <code>open/next/close</code> 与 <b>Producer-driven / Eager 推模式</b>），大幅减少中间 I/O，但排序等阻塞操作无法纯流水线。</p>
+        <p><b>表达式求值方式</b>：<b>物化 (<span class="en">Materialization</span>)</b> 把每步中间结果写盘再给上层读（总可行但 I/O 高）；<b>流水线 (<span class="en">Pipelining</span>)</b> 将多个运算符连接起来边算边传（分 <b>Demand-driven / Lazy 拉模式</b> 迭代器 <code>open/next/close</code> 与 <b>Producer-driven / Eager 推模式</b>），大幅减少中间 I/O，但排序等阻塞操作无法纯流水线。</p>
 
-        <section class="ppt-example" id="ppt-joincost">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 12 章课件 · 第 19–28 页</a>
-          <h4>同两张表做连接，为什么能少读近 200 万块？</h4>
-          <p>沿用课件给出的数据。student 有 5,000 行，占 100 块。takes 有 10,000 行，占 400 块。先固定 student 为外表，忽略写出结果，只数块传输。</p>
-          <div class="table-wrap"><table>
-              <thead><tr><th scope="col">做法</th><th scope="col">内表要扫几遍</th><th scope="col">总传输块数</th></tr></thead>
-              <tbody>
-                <tr><td>逐行嵌套循环，按最坏情况</td><td>每行一次，共 5,000 遍</td><td>100 + 5,000 × 400 = 2,000,100</td></tr>
-                <tr><td>每次读外表 1 块</td><td>每块一次，共 100 遍</td><td>100 + 100 × 400 = 40,100</td></tr>
-                <tr><td>假设内存有 12 块</td><td>每批 10 块，共 10 遍</td><td>100 + 10 × 400 = 4,100</td></tr>
-              </tbody>
-            </table></div>
-          <p>差别在于<b>一遍内表能服务多少外表记录</b>。最后一行给内表和输出各留 1 块，剩下 10 块一次能放下 500 条学生记录。把传输次数换成耗时，还要加寻道代价。</p>
-          <p>再把逐行算法的外表换成 takes，传输变为 400 + 10,000 × 100 = 1,000,400，寻道却从 5,100 增到 10,400。若题目给出了每块传输和每次寻道的时间，就把两项分别乘好再相加。</p>
-        </section>
-
-        <section class="ppt-example" id="ppt-pipeline">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 12 章课件 · 第 43–50 页</a>
-          <h4>可以一边查，一边把结果送到下一步吗？</h4>
-          <p>要列出办公楼在 Watson 的教师姓名，先筛院系，再按院系连接教师表，最后只留姓名。怎样把筛选结果交给连接操作，有两种不同安排。</p>
-          <p><b>物化</b>先把中间结果完整保存，再交给下一步。若临时结果有 20 块，全部写到磁盘再完整读一次，就多出 40 次块传输。需要多次复用中间结果时，这种安排也可能划算。</p>
-          <p><b>流水线</b>把能用的行直接交给下一步。拉模式是上层要一行，下层再找一行。推模式是下层先产生结果，放入缓冲区，缓冲区满了就等上层取走。</p>
-          <p>若还要求按工资从高到低输出，又没有能提供顺序的索引，完整排序通常要先看完输入。这个位置就不能指望读到第一条记录后立刻给出第一名。</p>
-        </section>
-
-        <details class="quick-check" id="check-12">
-          <summary><span>想一想</span>外排序有 5 个初始段，内存增加到 6 块，归并还需要几趟？</summary>
-          <p>一趟。留 1 块输出，剩下 5 块刚好同时读取 5 个输入段。这里已给出初始段数，不用重新计算分段阶段。</p>
-        </details>
-        <div class="next-reading no-print"><a href="#ch13">继续阅读 · 第 13 章 · 选择查询方案 →</a></div>
         <h3 id="ch12-ex">📝 Chapter 12 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">
@@ -628,14 +494,7 @@
           <button class="status-btn chapter-status-btn" data-id="ch-13">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch13-equiv" class="lesson-heading"><span>13.1</span> 先连两张表，还是先挑出 DB 记录？</h3>
-        <div class="lesson-term">等价变换与选择下推 · Equivalence Rules</div>
-        <div class="lesson">
-          <p>要查“选了 DB 的学生姓名”。假设有 10,000 条选课记录，其中 200 条属于 DB，每条记录都能按学号找到唯一的学生。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">按学号做内连接，两种写法得到相同结果</caption><thead><tr><th scope="col">方案</th><th scope="col">进入连接的选课记录</th><th scope="col">连接后保留</th></tr></thead><tbody><tr><td>先连接再筛课程</td><td>10,000 行</td><td>200 行</td></tr><tr><td>先筛课程再连接</td><td>200 行</td><td>200 行</td></tr></tbody></table></div></div><p>课程号只来自选课表，所以能把筛选提前，少让 9,800 行进入连接，这叫<b>选择下推</b>。还可以提前去掉不用的列，但务必留住连接需要的学号。</p>
-          <p>这条规则有条件。左外连接会为没匹配的人补空值，把右表的过滤条件从 WHERE 搬到 ON 可能改变结果。可以回看<a href="module2-query.html#ch4-joins">许安没有选课的例子</a>。</p>
-        </div>
-        <h4 class="lesson-ref">哪些运算可以交换顺序</h4>
+        <h3 id="ch13-equiv">13.1 关系代数等价变换规则（Equivalence Rules）</h3>
         <div class="callout algo">
           <div class="callout-title">📐 高频等价规则（启发式优化两大核心：尽早选择、尽早投影！）</div>
           <ol>
@@ -654,14 +513,7 @@
           </ol>
         </div>
 
-        <h3 id="ch13-size" class="lesson-heading"><span>13.2</span> 还没查数据，怎样估计会返回多少行？</h3>
-        <div class="lesson-term">统计信息、选择率与连接顺序 · Cardinality Estimation</div>
-        <div class="lesson">
-          <p>优化器要在执行前挑选方案。假设选课表有 10,000 行，课程号有 50 种不同取值，记作 <code>V(cid, Enroll) = 50</code>。暂时假设每门课一样热门，平均每门课就有 10,000 ÷ 50 = <b>200 行</b>。</p>
-          <p>再加一个条件“秋季开课”。若秋季记录占 60%，且学期与课程号相互独立，就估计有 200 × 0.6 = <b>120 行</b>。其中 0.6 叫选择率，表示筛选后保留下来的比例。</p>
-          <p>如果 DB 只在秋季开，独立假设就不成立。这个例子解释了为什么估计值可能偏小，也解释了为什么估错会影响连接顺序。画左深树时，每一步都拿上一步的结果与下一张原始表连接。</p>
-        </div>
-        <h4 class="lesson-ref">区分行数、块数和不同值的个数</h4>
+        <h3 id="ch13-size">13.2 统计信息、结果集大小估算与左深树</h3>
         <p>数据字典统计量：<span class="math">n<sub>r</sub></span>（元组数）、<span class="math">b<sub>r</sub></span>（块数）、<span class="math">f<sub>r</sub></span>（阻塞因子，每块元组数，<span class="math">b<sub>r</sub> = ⌈ n<sub>r</sub> / f<sub>r</sub> ⌉</span>）、<b><span class="math">V(A, r)</span></b>（属性 <span class="math">A</span> 在 <span class="math">r</span> 中的<b>不同取值个数</b>；若 <span class="math">A</span> 是码则 <span class="math">V(A,r) = n<sub>r</sub></span>）。直方图分<b>等宽 (<span class="en">Equi-width</span>)</b> 和<b>等深 (<span class="en">Equi-depth</span>)</b>（注：纵坐标是元组个数而非概率）。</p>
 
         <div class="table-wrap">
@@ -677,7 +529,7 @@
               <tr><td><b>否定选择</b> <span class="math">σ<sub>¬ θ</sub>(r)</span></td><td><span class="math">n<sub>r</sub> - s<sub>θ</sub></span></td></tr>
               <tr><td><b>自然连接</b> <span class="math">r ⋈ s</span>（公共属性 <span class="math">A</span>）</td><td>
                 ① 无公共属性（笛卡尔积）：<span class="math">n<sub>r</sub> · n<sub>s</sub></span><br>
-                ② <span class="math">A</span> 是 <span class="math">R</span> 的码（<span class="math">S</span> 参照 <span class="math">R</span>）：<b><span class="math">≤ n<sub>s</sub></span></b>（若为非空外码且满足参照完整性，则恰为 <span class="math">n<sub>s</sub></span>）<br>
+                ② <span class="math">A</span> 是 <span class="math">R</span> 的码（<span class="math">S</span> 参照 <span class="math">R</span>）：<b><span class="math">≤ n<sub>s</sub></span></b>（若为外码参照则恰为 <span class="math">n<sub>s</sub></span>）<br>
                 ③ <span class="math">A</span> 既非 <span class="math">R</span> 码也非 <span class="math">S</span> 码（🔥最常考公式）：<b><span class="math">min((<span class="math">n<sub>r</sub> · n<sub>s</sub></span>) / (<span class="math">V(A, r)</span>),   (<span class="math">n<sub>r</sub> · n<sub>s</sub></span>) / (<span class="math">V(A, s)</span>)) = (<span class="math">n<sub>r</sub> · n<sub>s</sub></span>) / (<span class="math">max(V(A, r), V(A, s))</span>)</span></b>
               </td></tr>
             </tbody>
@@ -698,42 +550,6 @@
           </li>
         </ul>
 
-        <section class="ppt-example" id="ppt-histogram">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 13 章课件 · 第 25–28、33–36 页</a>
-          <h4>筛完有 200 行，为什么不同值个数只有 1？</h4>
-          <p>假设选 DB 得到 200 条记录，每行的课程号都是 DB。结果行数是 200，课程号的不同值个数 V 却只有 1。如果一条也没选中，V 就是 0。无论怎么估，不同值数都不能超过结果行数。</p>
-          <p>如果过滤条件换成分数范围，光知道平均数就不够了。看八个成绩 40、41、42、43、44、70、80、90，分成两个桶来记录分布。</p>
-          <div class="table-wrap"><table>
-              <thead><tr><th scope="col">划分方式</th><th scope="col">第一桶</th><th scope="col">第二桶</th></tr></thead>
-              <tbody>
-                <tr><td>等宽，分数跨度相同</td><td>40–69，共 5 人</td><td>70–99，共 3 人</td></tr>
-                <tr><td>等深，每桶人数相同</td><td>40、41、42、43</td><td>44、70、80、90</td></tr>
-              </tbody>
-            </table></div>
-          <p>等宽让每个区间一样宽，等深让每个桶里的人数尽量相等。课件这张直方图的纵轴表示元组数。若只知道一个桶内有多少人，条件又刚好截在桶中间，仍要估计桶内的分布。</p>
-        </section>
-
-        <section class="ppt-example" id="ppt-dp">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 13 章课件 · 第 38–48 页</a>
-          <h4>三张表连接，优化器会先试哪些组合？</h4>
-          <p>用 S、E、C 表示学生、选课、课程。假设只考虑内连接，先各自选择读表的方式，再计算两表组合的代价，最后考虑第三张表。下面用假设的代价单位演示，数字越小越好。</p>
-          <div class="table-wrap"><table>
-              <thead><tr><th scope="col">左深执行计划</th><th scope="col">前两表的代价</th><th scope="col">加入第三表的代价</th><th scope="col">合计</th></tr></thead>
-              <tbody>
-                <tr><td>(S ⋈ E) ⋈ C</td><td>30</td><td>80</td><td>110</td></tr>
-                <tr><td>(E ⋈ C) ⋈ S</td><td>45</td><td>20</td><td>65</td></tr>
-                <tr><td>(S × C) ⋈ E</td><td>200</td><td>40</td><td>240</td></tr>
-              </tbody>
-            </table></div>
-          <p>这三个候选方案里，第一步最便宜的是 S ⋈ E，但总成本最低的是第二行。如果课程表先筛掉了绝大多数课，E ⋈ C 的结果就可能很小，后面再找学生会便宜很多。</p>
-          <p><b>动态规划</b>会保存已经算过的子集方案，之后遇到同一组表就复用。若只考虑左深树，最后一步的右侧必须是单张基表，所以只需轮流试谁放在最后。实际比较还要留意已有排序能否为下一步省事。</p>
-        </section>
-
-        <details class="quick-check" id="check-13">
-          <summary><span>想一想</span>一张表有 6,000 行、30 个不同课程号。等值筛选估为 200 行，需要什么假设？</summary>
-          <p>要查的课程号存在，各课程号出现次数近似均匀，并且这里忽略空值。热门必修课可能远超平均人数，所以 200 是估计值。</p>
-        </details>
-        <div class="next-reading no-print"><a href="module5-txn-recovery.html#ch14">继续阅读 · 第 14 章 · 读懂调度 →</a></div>
         <h3 id="ch13-ex">📝 Chapter 13 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">

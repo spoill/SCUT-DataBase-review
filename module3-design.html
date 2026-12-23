@@ -56,8 +56,12 @@
       <div class="page-hero">
         <div class="eyebrow">Module 3 · Conceptual Design (E-R) &amp; Normalization Theory</div>
         <h1>模块三：E-R 模型与关系规范化理论 (Ch7–Ch8)</h1>
-        <p>一条成绩到底属于谁？先把学生、课程和选课画出来，再把图变成表。接着试一次改名和一次拆表，看看什么样的设计会让数据对不上。</p>
-        <nav class="learning-links" aria-label="学习导航"><a href="#ch7">第 7 章 · 把需求画成图</a><a href="#ch8">第 8 章 · 判断表该怎样拆</a></nav>
+        <p>期末绝对拉分大题板块：E-R 图建模与关系模式转换、Armstrong 公理推导、属性闭包与候选码求解、正则覆盖 <span class="math">F<sub>c</sub></span>、无损连接与保持依赖检验、BCNF 分解与 3NF 合成算法。</p>
+        <div class="hero-meta">
+          <span class="tag core">📘 PPT: ch7.ppt, ch8-li(1).ppt</span>
+          <span class="tag hot">🔥 必考大题：E-R画图转表 / 求候选码 / BCNF vs 3NF 分解</span>
+          <span class="tag prof">🎯 老师提示：FD 精通，MVD/4NF 了解</span>
+        </div>
       </div>
 
       <!-- ==================== CHAPTER 7 ==================== -->
@@ -67,14 +71,7 @@
           <button class="status-btn chapter-status-btn" data-id="ch-7">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch7-symbols" class="lesson-heading"><span>7.1</span> 成绩应该写在学生身上，还是课程身上？</h3>
-        <div class="lesson-term">实体、属性、联系与基数 · Entity / Relationship</div>
-        <div class="lesson">
-          <p>林夏选了数据库和操作系统，分别考了 90 和 70。周宁也选了数据库，成绩还没录。要把这些话画成一张图，先区分哪些东西可以单独说清，哪些信息必须放在一起才有意义。</p>
-          <ol class="lesson-steps"><li>林夏和周宁都是<b>学生</b>，数据库和操作系统都是<b>课程</b>。能单独区分的对象叫实体，同类对象组成实体集。</li><li>姓名描述学生，课程名描述课程。这样的描述叫<b>属性</b>。“选了”把两类对象连起来，叫<b>联系</b>。</li><li>一位学生能选多门课，一门课也能有多位学生，两个方向都是“多”。本学期每人每课只有一个总评，因此成绩属于这一次<b>选课联系</b>。</li></ol>
-          <p>画线前还要问“能不能一个都没有”。许安尚未选课也能保留学籍，所以学生端允许零次参与。最多能有几个与最少必须有几个，是两个不同的问题。</p>
-        </div>
-        <h4 class="lesson-ref">读图时分别看箭头和双线</h4>
+        <h3 id="ch7-symbols">7.1 核心概念、属性分类与 E-R 符号速查</h3>
         <div class="callout prof">
           <div class="callout-title">🎯 老师 PPT 批注（ch7.ppt）</div>
           <ul>
@@ -157,21 +154,7 @@
           <div class="diagram-caption">图 7.1 教材标准 E-R 图符号体系（箭头指向 “1” 端，双线表全参与，双框/双菱形表弱实体及标识联系）</div>
         </div>
 
-        <section class="ppt-example" id="ppt-role">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 7 章课件 · 第 20、28–29、61–62 页</a>
-          <h4>先修课和当前课来自同一张表，箭头应该怎么看？</h4>
-          <p>“数据库要求先修数据结构”涉及两门课程。两端都是 Course，但一端扮演当前课程，另一端扮演先修课。转表时分别叫 <code>course_id</code> 和 <code>prereq_id</code>，它们都指向课程表。把两个值交换，要求就完全变了。</p>
-          <p>再看三元联系“教师指导学生做项目”。若从联系指向教师画箭头，先固定另外两端，即<b>一个学生和一个项目的组合至多对应一位教师</b>。换到另一个项目，同一个学生仍可以有另一位导师。</p>
-          <p>只记“学生认识哪些老师”和“学生参加哪些项目”，就可能拼出未发生过的指导关系。判断能否拆成二元联系，可以先试着从拆开的记录还原原来的三元组。</p>
-        </section>
-
-        <h3 id="ch7-weak" class="lesson-heading"><span>7.2</span> 两个教学班都叫 01 班，怎样区分？</h3>
-        <div class="lesson-term">弱实体与部分码 · Weak Entity / Discriminator</div>
-        <div class="lesson">
-          <p>同一学期，数据库有 01 班，操作系统也有 01 班。只看班号找不到唯一的班。假设每门课每学期内部的班号唯一，就能借助课程来确定身份。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">课程给出范围，在范围内用年份、学期和班号区分</caption><thead><tr><th scope="col">课程号</th><th scope="col">年份</th><th scope="col">学期</th><th scope="col">班号</th></tr></thead><tbody><tr><td>DB</td><td>2026</td><td>秋</td><td>01</td></tr><tr><td>OS</td><td>2026</td><td>秋</td><td>01</td></tr><tr><td>DB</td><td>2027</td><td>春</td><td>01</td></tr></tbody></table></div></div><p>前两行说明不能少课程号。第一行和第三行说明还要标明开课时间。这里教学班是<b>弱实体</b>，课程是它依赖的标识实体。年份、学期和班号合起来叫<b>部分码</b>，只在给定课程内保证唯一。若学校给每个教学班分配全校唯一编号，建模方式也可以随之改变。</p>
-        </div>
-        <h4 class="lesson-ref">图中哪些符号表示身份依赖</h4>
+        <h3 id="ch7-weak">7.2 弱实体集（Weak Entity Sets）与扩展 E-R 特性</h3>
         <ul>
           <li><b>弱实体集</b>：自身没有足够属性构成主码，必须依赖<b>标识实体集 (<span class="en">Identifying / Owner Entity Set</span>)</b> 存在。弱实体到标识联系必须是<b>全参与（双线）</b>，且从弱实体到强实体是<b>多对一</b>。</li>
           <li><b>辨析（Ex 7.7 常考）</b>：弱实体集在 E-R 图中<b>不应重复列出</b>强实体的主码属性（如 <code>section</code> 图中不写 <code>course_id</code>，否则冗余），但在转为关系模式时<b>必须加上</b>强实体主码构成联合主码！</li>
@@ -185,13 +168,7 @@
           <li><b>三元联系的基数箭头规则</b>：在三元（或多元）联系上<b>最多允许画一个箭头</b>（因为画两个箭头会有语义歧义）。</li>
         </ul>
 
-        <h3 id="ch7-reduction" class="lesson-heading"><span>7.3</span> 画完 E-R 图，要建几张表？</h3>
-        <div class="lesson-term">从概念模型到关系模式 · ER to Relations</div>
-        <div class="lesson">
-          <p>先用只考虑一个学期、每门课只有一个班的简化模型。学生和课程各有独立的信息。若在学生表里直接加课程号，林夏选了两门课，就得重复存她的姓名，或把两个课号塞进同一格。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">多对多的选课联系单独建表</caption><thead><tr><th scope="col">表名</th><th scope="col">每行的含义</th><th scope="col">主码</th><th scope="col">其余列</th></tr></thead><tbody><tr><td>Student</td><td>一位学生</td><td>sid</td><td>姓名、院系</td></tr><tr><td>Course</td><td>一门课程</td><td>cid</td><td>课程名</td></tr><tr><td>Enroll</td><td>一次选课</td><td>sid 和 cid</td><td>成绩</td></tr></tbody></table></div></div><p>Enroll 的两列编号分别指向前两张表。若改成“每个学生只属于一个院系”，每行学生记录只需一个院系号，直接放入 Student 就够了。这个差别解释了为什么一对多的外码通常放在多的一端。</p>
-        </div>
-        <h4 class="lesson-ref">按联系的基数选择建表方式</h4>
+        <h3 id="ch7-reduction">7.3 E-R 图转换为关系模式（Reduction to Relational Schemas）必背规则</h3>
         <div class="table-wrap">
           <table>
             <thead>
@@ -202,34 +179,13 @@
               <tr><td><b>弱实体集</b></td><td>建表，包含自身所有属性 + <b>强实体集主码</b>；主码 = <code>(强实体主码, 分辨符)</code>；外码参照强实体。</td><td><b>标识联系集（双菱形）完全冗余，直接删除不建表！</b></td></tr>
               <tr><td><b>多值属性 <code>{M}</code></b></td><td>单独建表 <code>EM(实体主码, M)</code>，主码为全部属性 <code>(实体主码, M)</code>。</td><td>—</td></tr>
               <tr><td><b>多对多联系 (M:N)</b></td><td><b>必须单独建表</b>，属性 = 两端主码 + 联系自身属性；<b>主码 = 两端主码的并集</b>。</td><td>无法合并。</td></tr>
-              <tr><td><b>一对多 / 多对一 (1:N)</b></td><td>单独建表时主码 = <b>“多 (Many)”端实体的主码</b>（老师小结：“关系的主键是所有 many 对应的主键”）。</td><td>按课件第 45 页，<b>“多”端全参与时合并</b>，把“1”端的主码作为非空外码，并带上联系自身的属性。部分参与时保留联系表。</td></tr>
+              <tr><td><b>一对多 / 多对一 (1:N)</b></td><td>单独建表时主码 = <b>“多 (Many)”端实体的主码</b>（老师小结：“关系的主键是所有 many 对应的主键”）。</td><td><b>可合并到“多”端实体表中</b>（将“1”端主码及联系属性加入“多”端表作外码）；若“多”端为全参与则外码声明 <code>NOT NULL</code>，无空值浪费！</td></tr>
               <tr><td><b>一对一 (1:1)</b></td><td>两端主码任选其一作联系表主码（另一端设为 <code>UNIQUE</code>）。</td><td><b>可合并到任意一端实体表</b>（优先合并到<b>全参与</b>的那一端以减少 NULL）。</td></tr>
               <tr><td><b>特化 (ISA) 转换</b></td><td colspan="2"><b>方法 1（父子各建表）</b>：父类建表存公共属性，每个子类建表存<code>(父类主码, 子类特有属性)</code>；<br><b>方法 2（只建子类表）</b>：仅适用于 <b>Disjoint + Total</b> 特化，每个子类表复制全部父类属性（无需父类表）。</td></tr>
             </tbody>
           </table>
         </div>
 
-        <section class="ppt-example" id="ppt-participation">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 7 章课件 · 第 41–53 页</a>
-          <h4>E-R 图转表时，哪些联系表应该保留？</h4>
-          <p>课件先把各个联系都转成关系模式，再逐个去掉冗余。按照第 45 页的小结，处理一对多时要先看“多”端是否全参与。</p>
-          <div class="table-wrap"><table>
-              <thead><tr><th scope="col">业务规则</th><th scope="col">按课件步骤处理</th><th scope="col">原因</th></tr></thead>
-              <tbody>
-                <tr><td>每名学生必须属于一个院系</td><td>把院系号并入学生表</td><td>每名学生恰好需要一个院系号</td></tr>
-                <tr><td>学生可以还没有导师</td><td>单独保留指导关系表</td><td>只有已经分配导师的学生才有对应行</td></tr>
-                <tr><td>学生与课程是多对多</td><td>保留选课表</td><td>同一学号可以对应多门课</td></tr>
-                <tr><td>教学班靠课程识别</td><td>教学班表已含课程号，省掉重复的标识联系表</td><td>标识所需的列已经齐全</td></tr>
-              </tbody>
-            </table></div>
-          <p>实际设计中，可选的导师也可以用允许 NULL 的外码表示。做课件里的转表练习时，先写明参与约束，再按课堂步骤决定保留或合并。角色不同的先修联系也应保留两个角色列。</p>
-        </section>
-
-        <details class="quick-check" id="check-7">
-          <summary><span>想一想</span>如果改成每次考试都记录分数，一门课还允许补考，成绩表的主码该怎样改？</summary>
-          <p>同一学号和课程号可能对应两次考试。若同一学期内考试序号在每人每课内唯一，就用学号、课程号和考试序号共同标识。跨学期时还要能区分不同的开课记录。</p>
-        </details>
-        <div class="next-reading no-print"><a href="#ch8">继续阅读 · 第 8 章 · 判断表该怎样拆 →</a></div>
         <h3 id="ch7-ex">📝 Chapter 7 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">
@@ -294,14 +250,7 @@
           <button class="status-btn chapter-status-btn" data-id="ch-8">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch8-fd" class="lesson-heading"><span>8.1</span> 只知道学号和课程号，能推出哪些信息？</h3>
-        <div class="lesson-term">函数依赖、属性闭包与候选码 · Functional Dependency / Closure</div>
-        <div class="lesson">
-          <p>把一学期的选课记录写成一张宽表。用 S 表示学号，N 表示姓名，C 表示课程号，T 表示课程名，G 表示成绩。每人每门课只记一次总评，以下只看已录入的成绩。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">R(S, N, C, T, G)</caption><thead><tr><th scope="col">S</th><th scope="col">N</th><th scope="col">C</th><th scope="col">T</th><th scope="col">G</th></tr></thead><tbody><tr><td>S1</td><td>林夏</td><td>DB</td><td>数据库</td><td>90</td></tr><tr><td>S1</td><td>林夏</td><td>OS</td><td>操作系统</td><td>70</td></tr><tr><td>S2</td><td>周宁</td><td>DB</td><td>数据库</td><td>85</td></tr></tbody></table></div></div><p>学校规定一个学号只对应一个姓名，写作 <b>S → N</b>。意思是任意两行只要 S 相同，N 就必须相同。反过来允许同名，所以即使眼前三行没有同名学生，也不能推出 N → S。</p>
-          <ol class="lesson-steps"><li>把已知列放进集合，起点是 {S, C}。</li><li>由 S → N 和 C → T 加入姓名、课程名，再由 SC → G 加入成绩。SC 表示两列合用。</li><li>没有新列可加时停止。所得 {S, C, N, T, G} 叫 <b>(SC)⁺</b>，即 SC 的属性闭包。它覆盖全部列，所以 SC 是超码。</li><li>只剩 S 时推不出 C，只剩 C 时推不出 S。两列都不能删，所以 SC 也是候选码。</li></ol>
-        </div>
-        <h4 class="lesson-ref">用 Armstrong 公理说明每一步为什么成立</h4>
+        <h3 id="ch8-fd">8.1 函数依赖（FD）、Armstrong 公理与属性闭包 <span class="math">α<sup>+</sup></span></h3>
         <ul>
           <li><b>函数依赖 (<span class="en">Functional Dependency</span>, <span class="math">α → β</span>)</b>：若任意合法实例中两元组在 <span class="math">α</span> 上取值相同，则在 <span class="math">β</span> 上必相同。</li>
           <li><b>平凡函数依赖 (<span class="en">Trivial FD</span>)</b>：当且仅当 <span class="math">β ⊆ α</span>（如 <span class="math">AB → A</span>）。</li>
@@ -316,9 +265,9 @@
         </ul>
 
         <div class="callout algo">
-          <div class="callout-title">📐 算法 1：求属性闭包 <span class="math">α<sup>+</sup></span> &amp; 找出全部候选码（四步法）</div>
+          <div class="callout-title">📐 必背算法 1：求属性闭包 <span class="math">α<sup>+</sup></span> &amp; 找出全部候选码（四步法）</div>
           <p><b>求 <span class="math">α<sup>+</sup></span></b>：令 <code>result = α</code>；不断扫描 <span class="math">F</span> 中每条 <span class="math">β → γ</span>，若 <span class="math">β ⊆ result</span>，则把 <span class="math">γ</span> 并入 <code>result</code>，直到 <code>result</code> 不再增长。</p>
-          <p><b>求全部候选码四步法</b>：</p>
+          <p><b>求全部候选码四步法（考试 100% 必考，绝不漏码！）</b>：</p>
           <ol>
             <li>将 <span class="math">R</span> 的属性分为 4 类：
               <ul>
@@ -333,16 +282,9 @@
           </ol>
         </div>
 
-        <h3 id="ch8-canonical" class="lesson-heading"><span>8.2</span> 看起来有三条规则，真的都需要吗？</h3>
-        <div class="lesson-term">正则覆盖与冗余属性 · Canonical Cover</div>
-        <div class="lesson">
-          <p>换成三列的小例子。A 是学号，B 是院系号，C 是院系办公室。每名学生属于一个院系，每个院系只有一间办公室。已知 <code>A → B，B → C，A → C</code>。</p>
-          <ol class="lesson-steps"><li>暂时遮住 A → C。知道 A 仍能先找到 B，再从 B 找到 C，所以这条规则可以去掉。</li><li>再试着遮住 B → C。只知道 B 时没有规则能补出 C，因此这条必须留下。最终保留 A → B 和 B → C。</li></ol>
-          <p>同样可以检查单个属性。若有 A → B 和 AB → C，只给 A 就能先拿到 B，再得到 C，所以第二条左侧的 B 可以删。删整条依赖时别把它自己也拿来证明，否则检验一定会通过。</p>
-        </div>
-        <h4 class="lesson-ref">左侧和右侧的冗余为什么要分开检验</h4>
+        <h3 id="ch8-canonical">8.2 正则覆盖（Canonical Cover <span class="math">F<sub>c</sub></span>）与冗余属性判定</h3>
         <div class="callout algo">
-          <div class="callout-title">📐 算法 2：计算正则覆盖 <span class="math">F<sub>c</sub></span>（用于 3NF 合成）</div>
+          <div class="callout-title">📐 必背算法 2：计算正则覆盖 <span class="math">F<sub>c</sub></span>（3NF 合成算法的前置必经步！）</div>
           <p>反复执行以下两步直到 <span class="math">F</span> 不再变化：</p>
           <ol>
             <li><b>合并同左部</b>：用合并律把 <span class="math">α → β<sub>1</sub></span> 和 <span class="math">α → β<sub>2</sub></span> 合并为 <span class="math">α → β<sub>1</sub> β<sub>2</sub></span>。</li>
@@ -356,14 +298,7 @@
           <p>⚠️ <b>关键易错点</b>：测左部在<b>原 <span class="math">F</span></b> 下算闭包；测右部必须在<b>去掉该右部属性后的 <span class="math">F'</span></b> 下算闭包！每删掉一个属性要立刻更新 <span class="math">F</span> 再测下一个！</p>
         </div>
 
-        <h3 id="ch8-nf" class="lesson-heading"><span>8.3</span> 学生改一次姓名，为什么要改好几行？</h3>
-        <div class="lesson-term">消除重复事实与更新异常 · 1NF / 2NF / 3NF / BCNF</div>
-        <div class="lesson">
-          <p>回到选课宽表。林夏选了两门课，姓名就写了两遍。若只改了第一行，系统里同一学号会查出两个名字。这个现象叫<b>更新异常</b>。还可能出现另一种问题，删除某门课最后一条选课记录时，连课程名称也丢了。</p>
-          <ol class="lesson-steps"><li><b>1NF</b> 先检查每格是否只存一个值。把多门课拆成多行，能解决一格里装一串课号的问题。</li><li><b>2NF</b> 再看哪些非主属性只依赖候选码的一部分。SC 是码，姓名只依赖 S，课程名只依赖 C。把这两类事实各放回自己的表。</li><li><b>3NF</b> 还要检查间接依赖。例如学生表中有“学号 → 院系号 → 办公室”，把院系号与办公室另存，可以避免每位学生都重复记录办公室。</li></ol>
-          <p>最后看每条非平凡依赖的左边能否确定整行。BCNF 要求都能做到。3NF 在右边是主属性时允许例外，主属性就是至少出现在一个候选码中的属性。</p>
-        </div>
-        <h4 class="lesson-ref">对照各级范式的精确定义</h4>
+        <h3 id="ch8-nf">8.3 范式体系对比（1NF → 2NF → 3NF → BCNF → 4NF）</h3>
         <div class="diagram-box">
           <svg viewBox="0 0 750 185" width="750" height="185" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -416,22 +351,7 @@
           <div class="diagram-caption">图 8.1 范式严格递进关系：4NF ⊂ BCNF ⊂ 3NF ⊂ 2NF ⊂ 1NF（BCNF 必然是 3NF，3NF 必然是 2NF）</div>
         </div>
 
-        <section class="ppt-example" id="ppt-denorm">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 8 章课件 · 第 76–83 页</a>
-          <h4>到了 BCNF 还可能重复吗？</h4>
-          <p>假设一名教师有两个电话号码、两个孩子，电话号码与孩子之间没有对应关系。把“教师、电话、孩子”都放在一张表，要列出 2 × 2 = 4 种组合。再加一个电话就得多写两行。</p>
-          <p>在没有其他非平凡函数依赖的前提下，这张表可以满足 BCNF。重复来自两组独立的多值事实。把它拆成“教师与电话”“教师与孩子”，就能分别维护。这是理解<b>多值依赖和第四范式</b>的直观例子，课件将这部分列为了解。</p>
-          <p>反过来，若经常同时读取课程名和先修课号，也可能为了减少连接而保存预先合并的结果。<b>反规范化</b>要付出额外空间和同步更新的代价。另一种做法是保留规范化的基表，用物化视图保存查询结果，并约定刷新时机。</p>
-        </section>
-
-        <h3 id="ch8-decomp" class="lesson-heading"><span>8.4</span> 拆开再拼回去，为什么凭空多了两行？</h3>
-        <div class="lesson-term">无损连接与保持依赖 · Lossless Join / Dependency Preservation</div>
-        <div class="lesson">
-          <p>考虑三列记录 (学号, 院系, 课程号)。S1 和 S3 都在计算机系，S1 只选了 DB，S3 只选了 OS。假如按院系拆成下面两张表，会发生什么？</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">学生归属</caption><thead><tr><th scope="col">学号</th><th scope="col">院系</th></tr></thead><tbody><tr><td>S1</td><td>计算机</td></tr><tr><td>S3</td><td>计算机</td></tr></tbody></table></div><div class="mini-table-card"><table><caption class="mini-table-cap">院系出现过的课程</caption><thead><tr><th scope="col">院系</th><th scope="col">课程号</th></tr></thead><tbody><tr><td>计算机</td><td>DB</td></tr><tr><td>计算机</td><td>OS</td></tr></tbody></table></div></div><p>按院系连接，每位同学都会配到两门课，原来的 2 行变成 4 行。多出的 S1–OS 和 S3–DB 是<b>伪元组</b>。丢掉的是“谁选哪门课”的对应关系。</p>
-          <p>改成 <b>(学号, 院系)</b> 和 <b>(学号, 课程号)</b>，公共列学号能唯一确定左表的一行，因此能无损拼回原表。再问“能否只查各张小表就检查完原来的规则”，这才是在判断<b>保持依赖</b>。此例的学号 → 院系在左表即可检查。</p>
-        </div>
-        <h4 class="lesson-ref">分别验证能否还原数据、能否就地检查约束</h4>
+        <h3 id="ch8-decomp">8.4 无损连接、保持依赖与 BCNF / 3NF 分解算法</h3>
         <div class="grid-2">
           <div class="mini-card">
             <h4>① 无损连接检验 (<span class="en">Lossless-Join</span>)</h4>
@@ -458,7 +378,7 @@
             <li><b>BCNF 分解算法 + 李老师引理（Slide 39）</b>：
               <ul>
                 <li>若 <span class="math">R<sub>i</sub></span> 不是 BCNF，必存在违例依赖 <span class="math">α → β</span>（<span class="math">α</span> 不是 <span class="math">R<sub>i</sub></span> 超码）。由引理，只需将有交集的情况化为无交集 <span class="math">α ∩ β = ∅</span>（把 <span class="math">β</span> 替换为 <span class="math">β - α</span>），然后拆分为：<b><span class="math">R<sub>i1</sub> = (α ∪ β)</span></b> 与 <b><span class="math">R<sub>i2</sub> = (R<sub>i</sub> - β)</span></b>（注意 <span class="math">α</span> 留在 <span class="math">R<sub>i2</sub></span> 作外码！）。</li>
-                <li>重复检查每个叶节点直到全部满足 BCNF。<b>这样分解可以保证无损连接，但可能无法保持全部函数依赖。</b></li>
+                <li>重复检查每个叶节点直到全部满足 BCNF。<b>性质：100% 无损、100% 无 FD 冗余，但可能丢弃依赖保持！</b></li>
                 <li>⚠️ <b>易错点</b>：检查原始表 <span class="math">R</span> 是否 BCNF 只需看 <span class="math">F</span>，但检查分解后的子模式 <span class="math">R<sub>i</sub></span> 时必须考虑 <span class="math">F<sup>+</sup></span> 投影到 <span class="math">R<sub>i</sub></span> 的全部依赖！</li>
               </ul>
             </li>
@@ -468,26 +388,12 @@
                 <li>对 <span class="math">F<sub>c</sub></span> 中每条 <span class="math">α → β</span>，建一个关系模式 <span class="math">R<sub>i</sub> = (α ∪ β)</span>；</li>
                 <li>若目前没有任何 <span class="math">R<sub>i</sub></span> 包含原表 <span class="math">R</span> 的一个候选码，则<b>额外加一个只含某候选码 <span class="math">K</span> 的表</b>（保证无损连接！见 Ex 8.14）；最后删去被其他模式真包含的冗余表。</li>
               </ol>
-              <b>合成结果满足 3NF，保证无损连接并保持函数依赖</b>，代价是可能残留极少量冗余（如 <span class="math">R(J,K,L), JK→ L, L→ K</span>）。
+              <b>性质：100% 3NF + 100% 无损 + 100% 保持依赖</b>，代价是可能残留极少量冗余（如 <span class="math">R(J,K,L), JK→ L, L→ K</span>）。
             </li>
           </ul>
         </div>
 
-        <section class="ppt-example" id="ppt-bcnfprojection">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 8 章课件 · 第 46–48、52–55 页</a>
-          <h4>分解后看不到原来的依赖，为什么还会违反 BCNF？</h4>
-          <p>课件给出 R(A,B,C,D,E)，依赖为 A → B、BC → D。分解得到 AB 和 ACDE。原来的两条依赖都用到 B，乍看 ACDE 里似乎没有规则需要检查。</p>
-          <p><b>先算原表中的闭包。</b>从 AC 出发，A 能推出 B，有了 B 和 C 就能推出 D，所以 (AC)⁺ = {A,B,C,D}。再和 ACDE 取交集，留下 A、C、D。</p>
-          <p><b>再看子表。</b>AC → D 仍然成立，但 AC 推不出 E，无法唯一确定 ACDE 的整行。这就是一条违反 BCNF 的依赖。继续按它拆成 ACD 和 ACE，公共列 AC 可以决定 ACD，故这一步无损。</p>
-          <p>另一个例子是 R(J,K,L)，只有 JK → L、L → K。按 L → K 拆成 LK 和 JL，连接无损，但两张表各自都看不到 JK → L。只用分表内的依赖，从 JK 也推不出 L，所以这个分解没有保持全部依赖。</p>
-        </section>
-
-        <details class="quick-check" id="check-8">
-          <summary><span>想一想</span>R(A,B,C) 只有 A → B，拆成 AB 和 AC，连接会产生伪元组吗？</summary>
-          <p>不会。公共列是 A，A 的闭包为 {A, B}，覆盖整个 AB。每一条 AC 记录按 A 只能找到原来对应的 B，因此分解无损。</p>
-        </details>
-        <div class="next-reading no-print"><a href="module4-storage-query.html#ch10">继续阅读 · 第 10 章 · 数据页 →</a></div>
-        <h3 id="ch8-ex">📝 Chapter 8 课后习题自测</h3>
+        <h3 id="ch8-ex">📝 Chapter 8 课后习题自测（考前必全刷！）</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">
             <button class="filter-btn active" data-filter="all">全部题目</button>

@@ -61,8 +61,12 @@
       <div class="page-hero">
         <div class="eyebrow">Module 5 · Transactions, Concurrency Control &amp; Recovery</div>
         <h1>模块五：事务、并发控制与故障恢复 (Ch14–Ch16)</h1>
-        <p>最后一个选课名额被两个人同时点中，系统应该先做什么？从一次提交开始，顺着操作顺序找出冲突，再看怎样用锁协调并发、用日志恢复数据。</p>
-        <nav class="learning-links" aria-label="学习导航"><a href="#ch14">第 14 章 · 读懂调度</a><a href="#ch15">第 15 章 · 锁与等待</a><a href="#ch16">第 16 章 · 断电后恢复</a></nav>
+        <p>期末压轴大题三件套：前驱图判冲突可串行化与拓扑序、可恢复/无级联调度判定、2PL（Basic/Strict/Rigorous）与死锁处理、带检查点的立即修改两阶段日志恢复（Redo + Undo）。</p>
+        <div class="hero-meta">
+          <span class="tag core">📘 PPT: ch14-li ~ ch16-li.ppt</span>
+          <span class="tag hot">🔥 必考压轴：前驱图 / 2PL与死锁 / Checkpoint Redo-Undo 演练</span>
+          <span class="tag prof">🎯 老师提示：Immediate Modification 重点掌握；意向锁了解</span>
+        </div>
       </div>
 
       <!-- ==================== CHAPTER 14 ==================== -->
@@ -72,13 +76,7 @@
           <button class="status-btn chapter-status-btn" data-id="ch-14">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch14-acid" class="lesson-heading"><span>14.1</span> 只剩一个名额，怎样才算选课成功？</h3>
-        <div class="lesson-term">事务的边界与四个性质 · Transaction / ACID</div>
-        <div class="lesson">
-          <p>林夏点了“选课”。系统要检查还有名额、把余量从 1 改到 0，再写入一条选课记录。少做任何一步都可能出错。把这些步骤作为一次整体操作来处理，就叫一个<b>事务</b>。全部成功后提交（commit），失败时撤销已做的修改（rollback）。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">分别想象四种故障</caption><thead><tr><th scope="col">情境</th><th scope="col">系统需要保证什么</th><th scope="col">性质</th></tr></thead><tbody><tr><td>扣完名额，写入名单失败</td><td>撤回扣减，整件事一起成败</td><td>原子性 A</td></tr><tr><td>操作完成后对账</td><td>已选人数加余量仍等于容量</td><td>一致性 C</td></tr><tr><td>周宁同时提交申请</td><td>在可串行化隔离下，结果应与两人排队办理相同</td><td>隔离性 I</td></tr><tr><td>已收到提交成功的确认，随后断电</td><td>重启后能找回已提交的记录</td><td>持久性 D</td></tr></tbody></table></div></div><p>一致性还需要正确的业务逻辑。若程序根本没检查余量，数据库也未定义相应约束，即使每一步都执行成功，仍可能超选。</p>
-        </div>
-        <h4 class="lesson-ref">把事务从开始到提交或回滚的过程画出来</h4>
+        <h3 id="ch14-acid">14.1 事务 ACID 性质与状态转换图</h3>
         <div class="table-wrap">
           <table>
             <thead>
@@ -132,28 +130,13 @@
           <div class="diagram-caption">图 14.1 事务状态转换图（Aborted 后系统可选择 Restart 重启或 Kill 终止；Committed 后不可再回滚，只能发补偿事务）</div>
         </div>
 
-        <section class="ppt-example" id="ppt-autocommit">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 14 章课件 · 第 3–7、35 页</a>
-          <h4>两条 SQL 都能执行，为什么还要划定事务边界？</h4>
-          <p>沿用课件的转账例子，假设 A 有 1,000 元，B 有 500 元，要转 50 元。正确结果是 950 和 550。如果第一条扣款语句已经自动提交，第二条入账语句却执行失败，两边合计就只剩 1,450 元。</p>
-          <p>把扣款和入账放在同一个事务里，检查两边是否各更新了预期的一行。都成功才 COMMIT，任一步失败就 ROLLBACK。尤其要留意“账户不存在”可能只会更新零行，程序仍需检查受影响行数。</p>
-          <p>选课同理。扣减名额时可以把“余量大于 0”写进更新条件，确认确实扣到了名额再登记选课。若登记失败，两步一起撤销。写程序前要确认连接的自动提交设置。</p>
-        </section>
-
-        <h3 id="ch14-serial" class="lesson-heading"><span>14.2</span> 两人都读到“余量 1”，问题出在哪一步？</h3>
-        <div class="lesson-term">冲突可串行化与前驱图 · Precedence Graph</div>
-        <div class="lesson">
-          <p>把余量记作 X，林夏的事务记作 T1，周宁的记作 T2。r 表示读，w 表示写。按时间从上到下排列各事务的操作，得到一个<b>调度</b>。先只观察余量这一项。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">两人都根据先前读到的 1 计算新值</caption><thead><tr><th scope="col">顺序</th><th scope="col">T1 林夏</th><th scope="col">T2 周宁</th></tr></thead><tbody><tr><td>1</td><td>r₁(X) 读到 1</td><td>—</td></tr><tr><td>2</td><td>—</td><td>r₂(X) 读到 1</td></tr><tr><td>3</td><td>w₁(X) 写入 0</td><td>—</td></tr><tr><td>4</td><td>—</td><td>w₂(X) 写入 0</td></tr></tbody></table></div></div><p>余量最后是 0，看上去很合理，但两个人都可能以为自己抢到了名额。要检查这个交错顺序能否等价于某种排队顺序，可以把事务画成点，把必须保持的先后关系画成箭头。</p>
-          <ol class="lesson-steps"><li>第 1 步读和第 4 步写同一个 X，先后次序不能随意换，画 <b>T1 → T2</b>。</li><li>第 2 步读和第 3 步写也冲突，画 <b>T2 → T1</b>。单看前两步，都只是读，不画边。</li><li>两个方向构成环，没法既让 T1 在前又让 T2 在前。因此这个调度不具备冲突可串行化性质。</li></ol>
-        </div>
-        <h4 class="lesson-ref">从任意读写序列画前驱图</h4>
+        <h3 id="ch14-serial">14.2 冲突可串行化（Conflict Serializability）与前驱图必考判定法</h3>
         <div class="callout algo">
-          <div class="callout-title">📐 判定步骤：前驱图（Precedence Graph）判冲突可串行化</div>
+          <div class="callout-title">📐 必考大题模板：前驱图（Precedence Graph）判冲突可串行化</div>
           <p><b>冲突指令 (<span class="en">Conflicting Instructions</span>)</b>：来自<b>不同事务</b> <span class="math">T<sub>i</sub>, T<sub>j</sub></span>、访问<b>同一个数据项</b> <span class="math">Q</span>、且<b>至少有一个是 write</b> 的指令对（即 <b>R-W、W-R、W-W</b> 冲突；<b>R-R 不冲突！</b>）。</p>
           <ol>
             <li><b>画点</b>：每个事务画一个顶点 <span class="math">T<sub>1</sub>, T<sub>2</sub>, …, T<sub>n</sub></span>。</li>
-            <li><b>画有向边 <span class="math">T<sub>i</sub> → T<sub>j</sub></span></b>：如果在调度 <span class="math">S</span> 中，<span class="math">T<sub>i</sub></span> 的某条指令与 <span class="math">T<sub>j</sub></span> 的某条指令冲突，且 <span class="math">T<sub>i</sub></span> 的指令出现在 <span class="math">T<sub>j</sub></span> <b>之前</b>，则画一条有向边 <b><span class="math">T<sub>i</sub> → T<sub>j</sub></span></b>（建议在边上标注冲突数据项，如 <code>A</code>）。</li>
+            <li><b>画有向边 <span class="math">T<sub>i</sub> → T<sub>j</sub></span></b>：如果在调度 <span class="math">S</span> 中，<span class="math">T<sub>i</sub></span> 的某条指令与 <span class="math">T<sub>j</sub></span> 的某条指令冲突，且 <span class="math">T<sub>i</sub></span> 的指令出现在 <span class="math">T<sub>j</sub></span> <b>之前</b>，则画一条有向边 <b><span class="math">T<sub>i</sub> → T<sub>j</sub></span></b>（建议在边上标注冲突数据项，如 `A`）。</li>
             <li><b>判环与求等价串行序</b>：
               <ul>
                 <li>图中有环 (<span class="en">Cycle</span>) <span class="math">⇔</span> <b>不是冲突可串行化</b>！</li>
@@ -164,13 +147,7 @@
           <p>补充：<b>视图可串行化 (<span class="en">View Serializability</span>)</b> 条件更宽（如含盲写 Blind Write 时可能视图可串但非冲突可串），但判定是 NP-Complete 问题，实际 DBMS 均基于冲突可串行化。</p>
         </div>
 
-        <h3 id="ch14-recov" class="lesson-heading"><span>14.3</span> 读到了别人还没提交的修改，会有什么后果？</h3>
-        <div class="lesson-term">脏读、可恢复与无级联 · Recoverability</div>
-        <div class="lesson">
-          <p>假设 T1 把分数从 90 改成 92，T2 读到 92 后据此算奖学金。如果 T1 最后撤销，T2 用的就是一个从未正式生效的分数，这次读取叫<b>脏读</b>。用 c 表示提交，对比下面三种顺序。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">T2 都读取 T1 写出的值</caption><thead><tr><th scope="col">时间从左往右</th><th scope="col">判断</th><th scope="col">理由</th></tr></thead><tbody><tr><td>w₁ → r₂ → c₂ → c₁</td><td>不可恢复</td><td>T2 提交时，分数仍可能被撤销</td></tr><tr><td>w₁ → r₂ → c₁ → c₂</td><td>可恢复，有级联风险</td><td>T2 先读了暂定值，但等 T1 提交后才提交</td></tr><tr><td>w₁ → c₁ → r₂ → c₂</td><td>无级联</td><td>T2 只读取已经提交的值</td></tr></tbody></table></div></div><p>判断可恢复，看读取者什么时候<b>提交</b>。判断无级联，看读取者什么时候<b>读取</b>。两者都要先弄清“这次读到的值是谁写的”。</p>
-        </div>
-        <h4 class="lesson-ref">对照隔离级别判断可能出现的读现象</h4>
+        <h3 id="ch14-recov">14.3 可恢复性、无级联调度与 SQL-92 隔离级别</h3>
         <div class="grid-2">
           <div class="mini-card">
             <h4>可恢复 vs 无级联（必考区分！）</h4>
@@ -183,34 +160,14 @@
           <div class="mini-card">
             <h4>SQL-92 四大隔离级别（从强到弱）</h4>
             <ol>
-              <li><b><code>Serializable</code></b>：可串行化，避免下面三种读现象。SQL 标准与具体产品的默认隔离级别可能不同。</li>
-              <li><b><code>Repeatable Read</code></b>：仅读已提交数据，同事务多次读同一项值不变（防脏读和不可重复读，按 SQL-92 仍可能出现<b>幻读 Phantom</b>）。</li>
+              <li><b><code>Serializable</code></b>：可串行化（默认，最高隔离，避免所有异常）。</li>
+              <li><b><code>Repeatable Read</code></b>：仅读已提交数据，同事务多次读同一项值不变（防丢失更新与不可重复读，但可能出现<b>幻读 Phantom</b>）。</li>
               <li><b><code>Read Committed</code></b>：仅读已提交数据（防脏读，但允许不可重复读与丢失更新，见 Ex 14.8）。</li>
               <li><b><code>Read Uncommitted</code></b>：允许读未提交数据（允许脏读 Dirty Read）。</li>
             </ol>
           </div>
         </div>
 
-        <section class="ppt-example" id="ppt-phantom">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 14 章课件 · 第 26–28、33–35 页</a>
-          <h4>同一个事务读两次，变的是分数还是名单？</h4>
-          <p>假设 T1 在一个事务内先后查询两次，期间 T2 在修改数据。区分三种读现象，先问 T2 提交了没有，再看第二次查的对象。</p>
-          <div class="table-wrap"><table>
-              <thead><tr><th scope="col">T1 观察到的现象</th><th scope="col">T2 在中间做了什么</th><th scope="col">名称</th></tr></thead>
-              <tbody>
-                <tr><td>读到 92，后来改分被撤销</td><td>把 90 改成 92，未提交</td><td>脏读</td></tr>
-                <tr><td>同一条成绩从 90 变成 92</td><td>改分并提交</td><td>不可重复读</td></tr>
-                <tr><td>两次查 DB 名单，第二次多了许安</td><td>插入符合条件的新选课记录并提交</td><td>幻读</td></tr>
-              </tbody>
-            </table></div>
-          <p>不可重复读关注同一条记录的值。幻读关注同一个筛选条件匹配的记录集合。课件中的 SQL-92 分级描述允许出现哪些现象，具体数据库的默认级别和实际保证还要看实现。</p>
-        </section>
-
-        <details class="quick-check" id="check-14">
-          <summary><span>想一想</span>T1 写 X，T2 读到这个值，随后 T1 提交，T2 再提交。可恢复吗？能避免级联回滚吗？</summary>
-          <p>可恢复，因为 T2 晚于 T1 提交。但 T2 读取时 T1 还没提交，若当时 T1 撤销，T2 也要撤销，所以没有避免级联回滚。</p>
-        </details>
-        <div class="next-reading no-print"><a href="#ch15">继续阅读 · 第 15 章 · 锁与等待 →</a></div>
         <h3 id="ch14-ex">📝 Chapter 14 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">
@@ -274,14 +231,7 @@
           <button class="status-btn chapter-status-btn" data-id="ch-15">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch15-2pl" class="lesson-heading"><span>15.1</span> 怎样让第二个人先等一等？</h3>
-        <div class="lesson-term">共享锁、排他锁与两阶段锁 · S / X / 2PL</div>
-        <div class="lesson">
-          <p>回到最后一个名额。假设系统用锁协调并发。只读时可以申请共享锁 S，允许其他人也拿共享锁。准备改余量时先申请排他锁 X，其他事务就不能再拿同一项的共享锁或排他锁。</p>
-          <ol class="lesson-steps"><li>T1 先锁住余量，读到 1。T2 也申请修改同一个余量，只能等待。</li><li>T1 扣减并登记，提交后释放排他锁。T2 这才拿到锁，重新读到 0，于是停止登记。</li></ol>
-          <p>基本两阶段锁协议把拿锁和放锁分开。第一次放锁以前可以申请新锁，开始放锁后就不能申请新锁。因此“锁 A、锁 B、放 A、再锁 C”不合规。上例还把排他锁留到了事务结束，符合严格两阶段锁的要求。</p>
-        </div>
-        <h4 class="lesson-ref">在基本协议上增加哪些限制，分别能保证什么</h4>
+        <h3 id="ch15-2pl">15.1 封锁协议、两阶段锁（2PL 家族）与树协议</h3>
         <ul>
           <li><b>锁模式与相容矩阵</b>：共享锁 <b>S-lock</b>（只读，S 与 S 相容）和排他锁 <b>X-lock</b>（读写，X 与 S/X 均不相容）。</li>
           <li><b>锁协议的缺陷</b>：普通加锁可能导致<b>死锁 (<span class="en">Deadlock</span>)</b> 或<b>饿死 (<span class="en">Starvation</span>)</b>（解决方案：先来先服务排队，有 X 锁请求等待时拒绝新 S 锁插队）。</li>
@@ -329,35 +279,11 @@
           </table>
         </div>
 
-        <section class="ppt-example" id="ppt-queue">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 15 章课件 · 第 7、13–18、32 页</a>
-          <h4>读锁彼此兼容，为什么新来的读者还要排队？</h4>
-          <p>锁管理器为每个数据项维护请求队列。假设教材中的 Q 是一门课的余量。T1 已持有共享锁 S，T2 申请排他锁 X，随后 T3 又申请共享锁 S。</p>
-          <div class="table-wrap"><table>
-              <thead><tr><th scope="col">顺序</th><th scope="col">请求</th><th scope="col">采用排队策略时的处理</th></tr></thead>
-              <tbody>
-                <tr><td>1</td><td>T1 读 Q</td><td>授予 S 锁</td></tr>
-                <tr><td>2</td><td>T2 要修改 Q</td><td>与 T1 冲突，等待</td></tr>
-                <tr><td>3</td><td>T3 读 Q</td><td>排在 T2 后面，避免写者一直等</td></tr>
-                <tr><td>4</td><td>T1 释放</td><td>T2 得到 X 锁，用完释放后才轮到 T3</td></tr>
-              </tbody>
-            </table></div>
-          <p>若允许新读者不断越过 T2，系统一直有人在工作，T2 却可能永远等不到。这叫<b>饥饿</b>。死锁则是形成了互相等待的环。死锁恢复时若总让同一个事务回滚，也可能造成饥饿。</p>
-          <p>同一事务从读改为写，需要把 S 升级成 X，其他读者也要先释放。基本两阶段锁中，升级只能在增长阶段，X 降为 S 只能在缩减阶段。</p>
-        </section>
-
-        <h3 id="ch15-deadlock" class="lesson-heading"><span>15.2</span> 两个事务都在等，为什么谁也走不下去？</h3>
-        <div class="lesson-term">死锁、等待图与时间戳 · Deadlock</div>
-        <div class="lesson">
-          <p>林夏换课时先锁了 DB，周宁换课时先锁了 OS。现在林夏还要锁 OS，周宁还要锁 DB。两人都得等对方放锁，这就是<b>死锁</b>。</p>
-          <p>画等待图时，箭头从等待者指向持锁者。这里 T1 → T2 → T1 成环。它与上一章的前驱图长得像，但前驱图记操作的先后，等待图记此刻谁在等谁。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">设 T1 比 T2 更早开始，分别考虑两种请求</caption><thead><tr><th scope="col">请求方向</th><th scope="col">Wait-Die</th><th scope="col">Wound-Wait</th></tr></thead><tbody><tr><td>老 T1 请求年轻 T2 的锁</td><td>T1 等待</td><td>让 T2 回滚</td></tr><tr><td>年轻 T2 请求老 T1 的锁</td><td>T2 回滚</td><td>T2 等待</td></tr></tbody></table></div></div><p>也可以事先约定所有换课事务都按相同顺序拿锁，例如总是先 DB 再 OS。这样一个人可能等另一个人，但不会出现上面两人各拿一把、互等另一把的局面。</p>
-        </div>
-        <h4 class="lesson-ref">预防死锁与发现死锁后的处理</h4>
+        <h3 id="ch15-deadlock">15.2 死锁处理（预防 / 检测 / 恢复）与多粒度封锁</h3>
         <div class="grid-2">
           <div class="mini-card">
             <h4>死锁预防 (<span class="en">Deadlock Prevention</span>)</h4>
-            <p>基于时间戳 <span class="math">TS(T<sub>i</sub>)</span>（<b>越小越老 older</b>，越大越年轻 younger）的两大抢占策略：</p>
+            <p>基于时间戳 <span class="math">TS(T<sub>i</sub>)</span>（<b>越小越老 older</b>，越大越年轻 younger）的两大抢占策略（🔥 极易考反，必背口诀！）：</p>
             <ul>
               <li><b>Wait-Die（老等少死，非抢占 <span class="en">Non-preemptive</span>）</b>：
                 <ul>
@@ -380,7 +306,7 @@
             <ul>
               <li><b>死锁检测 (<span class="en">Wait-for Graph</span> 等待图)</b>：若 <span class="math">T<sub>i</sub></span> 正在等待 <span class="math">T<sub>j</sub></span> 释放锁，画有向边 <span class="math">T<sub>i</sub> → T<sub>j</sub></span>。系统存在死锁 <b><span class="math">⇔</span> 等待图中有环</b>！</li>
               <li><b>死锁恢复</b>：选代价最小的受害者 (<span class="en">Victim</span>) 进行完全或部分回滚，并记录回滚次数以防饿死。</li>
-              <li><b>多粒度锁与意向锁 <span class="tag prof">课堂:了解</span></b>：粒度层级 <code>DB → Area → File → Record</code>；加细粒度锁前须自顶向下给祖先加意向锁：
+              <li><b>多粒度锁与意向锁 <span class="tag prof">课堂:了解</span></b>：粒度层级 `DB → Area → File → Record`；加细粒度锁前须自顶向下给祖先加意向锁：
                 <ul>
                   <li><b>IS</b>（意向共享）、<b>IX</b>（意向排他）、<b>SIX</b>（= S + IX，读整表且改部分行）。</li>
                   <li>相容性速记：IS 与除 X 外全相容；IX 仅与 IS/IX 相容；S 仅与 S/IS 相容；SIX 仅与 IS 相容；X 与谁都不相容！</li>
@@ -390,11 +316,6 @@
           </div>
         </div>
 
-        <details class="quick-check" id="check-15">
-          <summary><span>想一想</span>T1 持有 A 并等待 B，T2 持有 B，仍在执行，没有申请其他锁。已经死锁了吗？</summary>
-          <p>没有。等待图只有 T1 → T2，尚未成环。T2 完成后可以释放 B，让 T1 继续。</p>
-        </details>
-        <div class="next-reading no-print"><a href="#ch16">继续阅读 · 第 16 章 · 断电后恢复 →</a></div>
         <h3 id="ch15-ex">📝 Chapter 15 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">
@@ -462,14 +383,7 @@
           <button class="status-btn chapter-status-btn" data-id="ch-16">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch16-log" class="lesson-heading"><span>16.1</span> 数据页还没写回，为什么可以确认提交？</h3>
-        <div class="lesson-term">预写日志与立即修改 · Write-Ahead Logging / WAL</div>
-        <div class="lesson">
-          <p>内存里的改动可能在断电时消失。数据库可以先把改动经过记到可靠存储中的<b>日志</b>，再择机写数据页。例如 <code>〈T1, X, 1, 0〉</code> 表示 T1 把余量 X 从旧值 1 改成新值 0。</p>
-          <ol class="lesson-steps"><li>若数据页先落盘，事务却没提交就断电，需要旧值 1 撤销未完成的修改，这叫 <b>Undo</b>。</li><li>若提交已确认，但数据页还没落盘，需要新值 0 补回已经承诺的修改，这叫 <b>Redo</b>。</li></ol>
-          <p>因此，改过的数据页写回前，对应的日志必须先安全落盘。确认提交前，该事务的日志和提交记录也要持久化。这两道先后顺序让系统在重启后有依据决定保留或撤销什么。</p>
-        </div>
-        <h4 class="lesson-ref">区分故障类型、延迟修改和立即修改</h4>
+        <h3 id="ch16-log">16.1 故障分类、存储层级与日志修改策略</h3>
         <ul>
           <li><b>三类故障</b>：事务故障（逻辑错/系统错死锁）、系统崩溃 (<span class="en">System Crash</span>，假设 <b>Fail-stop</b> 非易失存储内容不损坏)、磁盘故障 (<span class="en">Disk Failure</span>，靠校验和检测 + 归档转储恢复)。</li>
           <li><b>三种存储介质</b>：易失 (<span class="en">Volatile</span>: 内存/缓存)、非易失 (<span class="en">Nonvolatile</span>: 磁盘/闪存)、<b>稳定存储 (<span class="en">Stable Storage</span></b>：理想存储，实际通过双副本顺序写入 + 崩溃校验恢复来近似实现，用来存日志！）。</li>
@@ -491,31 +405,7 @@
           </table>
         </div>
 
-        <section class="ppt-example" id="ppt-stable">
-          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 16 章课件 · 第 7–12、14–15、25 页</a>
-          <h4>执行了 write(X)，为什么断电后磁盘仍是旧值？</h4>
-          <p>设磁盘块 B 存着余量 X = 1。把磁盘、共享缓冲区、事务私有变量看成三个位置，就能分清课件里的四个操作。</p>
-          <div class="table-wrap"><table>
-              <thead><tr><th scope="col">动作</th><th scope="col">数据从哪里到哪里</th><th scope="col">磁盘上的 X</th></tr></thead>
-              <tbody>
-                <tr><td>input(B)</td><td>把磁盘块装入共享缓冲区</td><td>1</td></tr>
-                <tr><td>read(X)</td><td>缓冲区的 1 复制给事务变量</td><td>1</td></tr>
-                <tr><td>本地减 1，再 write(X)</td><td>把变量的新值 0 写回共享缓冲区</td><td>1</td></tr>
-                <tr><td>output(B) 成功完成</td><td>把包含 X 的整个块写回磁盘</td><td>0</td></tr>
-              </tbody>
-            </table></div>
-          <p>因此 <code>write(X)</code> 本身不能证明数据已经落盘。一个共享块还可能包含多个事务的修改，写出该块前，要先保证相关日志已安全保存。</p>
-          <p><b>写一半断电怎么办？</b>课件的稳定存储模型维护两份块副本，先成功写完第一份，再写第二份。恢复时若一份校验失败，就用完好的那份修复。若两份都完整却不同，在这个写入顺序下用第一份更新第二份。修好副本之后，哪些事务该撤销仍要由日志判定。</p>
-        </section>
-
-        <h3 id="ch16-ckpt" class="lesson-heading"><span>16.2</span> 重启以后，哪些改动要保留？</h3>
-        <div class="lesson-term">检查点、重做与撤销 · Checkpoint / Redo / Undo</div>
-        <div class="lesson">
-          <p>沿用本章的静止检查点和立即修改算法。检查点会把当时的脏页写回，并记下尚未结束的事务。下面 X、Y 分别是两门课的余量，T1 和 T2 各操作一门课。</p>
-          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">断电时能找到的日志，按时间排列</caption><thead><tr><th scope="col">序号</th><th scope="col">日志</th><th scope="col">含义</th></tr></thead><tbody><tr><td>1</td><td>〈T1 start〉</td><td>T1 开始</td></tr><tr><td>2</td><td>〈T1, X, 1, 0〉</td><td>X 减到 0</td></tr><tr><td>3</td><td>〈checkpoint {T1}〉</td><td>T1 仍在进行</td></tr><tr><td>4</td><td>〈T2 start〉</td><td>T2 开始</td></tr><tr><td>5</td><td>〈T2, Y, 4, 3〉</td><td>Y 减到 3</td></tr><tr><td>6</td><td>〈T2 commit〉</td><td>T2 提交，随后断电</td></tr></tbody></table></div></div><ol class="lesson-steps"><li><b>正向重做。</b>检查点给出待撤销名单 {T1}。读到第 4 条加入 T2，第 5 条把 Y 设为 3，第 6 条再移除已提交的 T2。名单只剩 T1。</li><li><b>反向撤销。</b>从末尾向前找 T1 的更新。越过检查点，在第 2 条把 X 还原为 1，记下补偿操作。遇到第 1 条时记录 T1 已中止，名单清空。</li></ol>
-          <p>恢复完成后 <b>X = 1，Y = 3</b>。检查点缩短了重做要走的路，但当时还没结束的事务可能更早就写过数据，所以撤销有时必须继续往前找。</p>
-        </div>
-        <h4 class="lesson-ref">对照时间线追踪待撤销名单</h4>
+        <h3 id="ch16-ckpt">16.2 检查点（Checkpoints）与两阶段崩溃恢复算法（必考大题！）</h3>
         <p><b>执行检查点 4 步（静止检查点）</b>：① 把主存中所有日志记录输出到稳定存储；② 把所有脏缓冲块 (<span class="en">modified buffer blocks</span>) 输出到磁盘；③ 将 <code>&lt;checkpoint L&gt;</code> 写入稳定存储（<b><span class="math">L</span> 为此刻正在活动的事务列表</b>）；④ 执行期间暂停所有事务更新。</p>
 
         <div class="diagram-box">
@@ -568,7 +458,7 @@
         </div>
 
         <div class="callout algo">
-          <div class="callout-title">📐 恢复步骤：Immediate Modification 两阶段崩溃恢复算法（PPT Slide 34–37）</div>
+          <div class="callout-title">📐 必背压轴大题步骤：Immediate Modification 两阶段崩溃恢复算法（PPT Slide 34–37）</div>
           <ol>
             <li><b>Phase 1 — Redo 阶段（从最后一条 <code>&lt;checkpoint L&gt;</code> 开始，<u>正向</u>扫到日志末尾）</b>：
               <ul>
@@ -592,11 +482,6 @@
           <p><b>幂等性 (<span class="en">Idempotent</span>)</b>：Redo 和 Undo 都是幂等的（连续做多次效果与做一次完全相同），即使恢复过程中再次崩溃，重启恢复算法结果依然正确！</p>
         </div>
 
-        <details class="quick-check" id="check-16">
-          <summary><span>想一想</span>如果第 6 条提交记录没有落盘就断电，按本例算法，X 和 Y 最后各是多少？</summary>
-          <p>X = 1，Y = 4。日志中两个事务都没有提交记录。正向重做后，反向先撤销 T2 对 Y 的修改，再越过检查点撤销 T1 对 X 的修改。</p>
-        </details>
-        <div class="next-reading no-print"><a href="cheatsheet.html#prof-scope">继续阅读 · 考前速查 →</a></div>
         <h3 id="ch16-ex">📝 Chapter 16 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">
