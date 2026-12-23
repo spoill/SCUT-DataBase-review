@@ -56,12 +56,8 @@
       <div class="page-hero">
         <div class="eyebrow">Module 1 · Foundations &amp; Relational Model</div>
         <h1>模块一：基础概念与关系模型 (Ch1–Ch2)</h1>
-        <p>覆盖英文期末卷中的高频概念选择、填空与简答题：DBMS 优势、三级抽象与物理/逻辑数据独立性、超码/候选码/主码/外码辨析及 University 经典数据库模式。</p>
-        <div class="hero-meta">
-          <span class="tag core">📘 PPT: ch1(1).ppt, ch2.ppt</span>
-          <span class="tag hot">🔥 重点：数据独立性 / 四类码 / 外码完整性</span>
-          <span class="tag prof">🎯 英文卷核心术语全覆盖</span>
-        </div>
+        <p>两位同学同名，教务处怎样把成绩发给正确的人？先看数据怎样存进表，再用学号把学生和选课记录对应起来。读完这两章，你就能顺着教材里的箭头找到要查的表。</p>
+        <nav class="learning-links" aria-label="学习导航"><a href="#ch1">第 1 章 · 为什么需要数据库</a><a href="#ch2">第 2 章 · 读懂一张表</a></nav>
       </div>
 
       <!-- ==================== CHAPTER 1 ==================== -->
@@ -71,8 +67,14 @@
           <button class="status-btn chapter-status-btn" data-id="ch-1">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch1-file-vs-dbms">1.1 文件处理系统的 7 大缺陷（Drawbacks of File-Processing Systems）</h3>
-        <p>英文卷常考简答题：“List drawbacks of file-processing systems” 或 “Compare DBMS vs. File System”。建议熟记以下 7 个英文关键词及对应含义：</p>
+        <h3 id="ch1-file-vs-dbms" class="lesson-heading"><span>1.1</span> 两份名单上的院系不同，该信哪一份？</h3>
+        <div class="lesson-term">文件处理系统与数据库管理系统 · DBMS</div>
+        <div class="lesson">
+          <p>教务处和图书馆各存了一份学生名单。林夏从数学系转到计算机系，教务处改好了，图书馆却还在给她发数学系的通知。两份名单重复记录了同一件事，这叫<b>数据冗余</b>。两边的记录对不上，就发生了<b>数据不一致</b>。</p>
+          <p>可以把学号、姓名和院系集中存进一张学生表。两边都按学号查询，转系时只改一行。这样组织起来的数据叫<b>数据库</b>，负责保存、查询、检查规则和控制访问的软件叫<b>数据库管理系统</b>（DBMS）。</p>
+          <p>再想一步。一门课只剩一个名额，两个人同时按下提交，哪怕共用一张表，也可能都看到“剩余 1”。这就需要系统协调同时发生的操作，称为<b>并发控制</b>。</p>
+        </div>
+        <h4 class="lesson-ref">文件分散保存时，哪些问题需要程序自己处理？</h4>
         <div class="table-wrap">
           <table>
             <thead>
@@ -90,7 +92,14 @@
           </table>
         </div>
 
-        <h3 id="ch1-abstraction">1.2 三级抽象（Levels of Abstraction）与数据独立性</h3>
+        <h3 id="ch1-abstraction" class="lesson-heading"><span>1.2</span> 同一张学生表，为什么每个人看到的都不同？</h3>
+        <div class="lesson-term">三级抽象与数据独立性 · Levels of Abstraction</div>
+        <div class="lesson">
+          <p>顺着一次查成绩的操作往下看。每一层都可以隐藏下一层的一些细节。</p>
+          <ol class="lesson-steps"><li><b>视图层</b>决定你能看到什么。林夏登录后，只看到自己的课程名和成绩。</li><li><b>逻辑层</b>描述系统保存了什么。学生和选课分成两张表，通过学号关联，表里还存着其他人的记录。</li><li><b>物理层</b>处理记录放在哪里、怎样把它读出来。系统可以整表查找，也可以为学号建一个方便定位的索引。</li></ol>
+          <p>加了索引，查成绩的语句照旧，这体现了<b>物理数据独立性</b>。如果把一张大表拆成两张，还能通过视图给旧程序提供原来的列，就体现了<b>逻辑数据独立性</b>。判断时，先找发生变化的那一层。</p>
+        </div>
+        <h4 class="lesson-ref">对照图中的三层，看看谁需要知道存储方式</h4>
         <div class="diagram-box">
           <svg viewBox="0 0 740 245" width="740" height="245" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -147,7 +156,25 @@
           </ul>
         </div>
 
-        <h3 id="ch1-ddl-dml">1.3 数据库语言（DDL / DML）与系统架构</h3>
+        <section class="ppt-example" id="ppt-models">
+          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 1 章课件 · 第 10、16–19 页</a>
+          <h4>同一个选课系统，为什么要画图又要建表？</h4>
+          <p>数据模型规定了用什么方式表达数据、联系和约束。比如“林夏选了数据库”这件事，画 E-R 图时会画出学生、课程和两者之间的选课联系。换成关系模型，就用三张表，靠学号和课程号把记录对应起来。</p>
+          <p><b>逻辑设计</b>决定要建哪些表、哪些列能唯一识别一行。<b>物理设计</b>再决定记录如何存放、在哪些列建索引。若题目只说“给学号加一个索引”，表里仍然记录同样的事实。</p>
+          <p>课件还列举了对象模型和半结构化模型。比如同一批 XML 记录里，有的学生有多个电话，有的没有电话，文档可以用不同数量的子元素表达这种差异。</p>
+        </section>
+
+        <h3 id="ch1-ddl-dml" class="lesson-heading"><span>1.3</span> 建一张表和填一行数据，分别做了什么？</h3>
+        <div class="lesson-term">定义与操作数据 · DDL / DML</div>
+        <div class="lesson">
+          <p>把数据库的操作写成文字，就能交给数据库管理系统执行。这里用的语言叫 SQL。这个小例子只建学号和姓名两列，第 2 章再加院系。按顺序读下面三条语句，分号标记一条语句的结束。</p>
+          <pre><code>CREATE TABLE Student (sid VARCHAR(8) PRIMARY KEY, name VARCHAR(30));
+INSERT INTO Student (sid, name) VALUES ('S1', '林夏');
+SELECT name FROM Student WHERE sid = 'S1';</code></pre>
+          <p>第一句规定两列怎么存，学号最多 8 个字符，并用它唯一标识一名学生。这是<b>定义结构</b>（DDL），执行完表里还没有人。第二句写入一行，第三句按学号读出“林夏”。后两句都在<b>操作数据</b>（DML）。</p>
+          <p>查询只写了“要谁的姓名”。究竟逐行看还是通过索引找，由系统选择。下面的查询处理器和存储管理器分别负责安排操作和实际读写。</p>
+        </div>
+        <h4 class="lesson-ref">从一条 SQL 看数据库内部的分工</h4>
         <div class="grid-2">
           <div class="mini-card">
             <h4>DDL (<span class="en">Data Definition Language</span>)</h4>
@@ -177,6 +204,11 @@
           </ul>
         </div>
 
+        <details class="quick-check" id="check-1">
+          <summary><span>想一想</span>把学生表搬到更快的硬盘，查成绩的程序不用改，体现了哪种独立性？</summary>
+          <p>改变的是物理存储，表和列的定义保持不变，所以是物理数据独立性。若改变的是表的组织方式而对外视图不变，才涉及逻辑数据独立性。</p>
+        </details>
+        <div class="next-reading no-print"><a href="#ch2">继续阅读 · 第 2 章 · 读懂一张表 →</a></div>
         <h3 id="ch1-ex">📝 Chapter 1 课后习题自测（对应教材第六版）</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">
@@ -358,13 +390,20 @@
           <button class="status-btn chapter-status-btn" data-id="ch-2">○ 标记本章状态</button>
         </h2>
 
-        <h3 id="ch2-schema-instance">2.1 关系模式、关系实例与域（Schema, Instance &amp; Domain）</h3>
+        <h3 id="ch2-schema-instance" class="lesson-heading"><span>2.1</span> 表里有三行，为什么分数可以有一百零一种？</h3>
+        <div class="lesson-term">关系、元组、属性与域 · Relation / Tuple / Attribute / Domain</div>
+        <div class="lesson">
+          <p>从这里开始，用一个简化的选课系统。每学期每人每门课最多选一次。DB 代表数据库，OS 代表操作系统。分数限于 0 到 100 的整数，尚未录入时用 <code>NULL</code> 标记。</p>
+          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">Student · 每行一位学生</caption><thead><tr><th scope="col">sid 学号</th><th scope="col">name 姓名</th><th scope="col">dept 院系</th></tr></thead><tbody><tr><td>S1</td><td>林夏</td><td>计算机</td></tr><tr><td>S2</td><td>周宁</td><td>数学</td></tr><tr><td>S3</td><td>许安</td><td>计算机</td></tr></tbody></table></div><div class="mini-table-card"><table><caption class="mini-table-cap">Enroll · 每行一次选课</caption><thead><tr><th scope="col">sid 学号</th><th scope="col">cid 课程号</th><th scope="col">score 分数</th></tr></thead><tbody><tr><td>S1</td><td>DB</td><td>90</td></tr><tr><td>S1</td><td>OS</td><td>70</td></tr><tr><td>S2</td><td>DB</td><td>NULL</td></tr></tbody></table></div></div><p>在选课表中，横着读一行 <code>(S1, DB, 90)</code>，就是一条完整记录，叫<b>元组</b>。竖着读一列，例如分数，就是一个<b>属性</b>。已知分数只有 90 和 70，但允许的 101 个整数构成了分数的<b>域</b>。</p>
+          <p>把所有数据行擦掉，表名、列名和类型还在，这套定义叫<b>模式</b>。此刻有哪些行，叫<b>实例</b>。把周宁的分数从 NULL 改为 85，只改变实例。下文的 R 表示模式，r 表示它的一份实例。</p>
+        </div>
+        <h4 class="lesson-ref">把表格翻译成关系模型的记号</h4>
         <ul>
           <li><b>关系 (<span class="en">Relation</span>)</b>：数学上定义为域的笛卡尔积的子集：<span class="math">r ⊆ D<sub>1</sub> × D<sub>2</sub> × … × D<sub>n</sub></span>。</li>
           <li><b>关系模式 (<span class="en">Relation Schema</span>)</b>：属性名集合，记作 <span class="math">R = (A<sub>1</sub>, A<sub>2</sub>, …, A<sub>n</sub>)</span>，如 <code>instructor(ID, name, dept_name, salary)</code>。</li>
           <li><b>关系实例 (<span class="en">Relation Instance</span>)</b>：关系模式在某一时刻的具体元组集合（即一张具体的表），记作 <span class="math">r(R)</span>。</li>
           <li><b>域 (<span class="en">Domain</span>)</b>：每个属性允许取值的集合。要求域是<b>原子的 (<span class="en">Atomic</span>)</b>（不可再分，即满足 1NF）。</li>
-          <li><b>空值 (<span class="en">Null</span>)</b>：是所有域的特殊成员，表示值未知 (<span class="en">unknown</span>) 或不存在 (<span class="en">does not exist</span>)。</li>
+          <li><b>空值 (<span class="en">Null</span>)</b>：在 SQL 里用作缺失标记，表示值未知 (<span class="en">unknown</span>) 或不存在 (<span class="en">does not exist</span>)。</li>
           <li><b>无序性 (<span class="en">Unordered</span>)</b>：关系是元组的集合，元组的排列顺序无关紧要，且纯关系模型中不允许完全相同的重复元组。</li>
         </ul>
 
@@ -376,7 +415,14 @@
           </ul>
         </div>
 
-        <h3 id="ch2-keys">2.2 码体系与参照完整性（Keys &amp; Referential Integrity）</h3>
+        <h3 id="ch2-keys" class="lesson-heading"><span>2.2</span> 学号能认出一个人，能认出一次选课吗？</h3>
+        <div class="lesson-term">超码、候选码、主码与外码 · Keys</div>
+        <div class="lesson">
+          <p>看上面的两张表。学校保证学号唯一，即使又来了一位叫林夏的同学，也能用学号区分她们。在学生表里，用“学号＋姓名”当然也能找到一个人，但姓名可以删掉。</p>
+          <ol class="lesson-steps"><li><b>先问能否唯一定位。</b>能定位的列组合叫超码。“学号”和“学号＋姓名”都是学生表的超码。</li><li><b>再试着删列。</b>删掉任一列就失去唯一性，才叫候选码。在选课表里，S1 选了两门课，DB 也有两人选，所以要合用 <code>(sid, cid)</code>。</li><li><b>最后看用途。</b>选定这个组合做选课表的主码。其中的 sid 还要指向学生表里已有的学号，这一列同时承担外码的作用。</li></ol>
+          <p>尝试再插入 <code>(S1, DB, 88)</code> 会撞上主码。插入 <code>(S9, DB, 88)</code> 则会因查不到学生 S9 而违反外码约束。这是两种不同的错误。</p>
+        </div>
+        <h4 class="lesson-ref">四种码的正式定义与判断依据</h4>
         <div class="table-wrap">
           <table>
             <thead>
@@ -393,7 +439,7 @@
                 <td><b>候选码</b></td>
                 <td><span class="en">Candidate Key</span></td>
                 <td><b>极小的超码</b> (<span class="en">minimal superkey</span>)：<span class="math">K</span> 是超码，且它的任何真子集都不是超码。</td>
-                <td>一个关系可以有<b>多个</b>候选码；课堂批注：候选码本身允许为空，但被选为主码后不可为空。</td>
+                <td>一个关系可以有<b>多个</b>候选码。在 SQL 里，单独声明 <code>UNIQUE</code> 可能仍允许空值。要保证每一行都有唯一标识，还需对组成该码的各列声明 <code>NOT NULL</code>。</td>
               </tr>
               <tr>
                 <td><b>主码</b></td>
@@ -404,15 +450,20 @@
               <tr>
                 <td><b>外码</b></td>
                 <td><span class="en">Foreign Key</span></td>
-                <td>关系 <span class="math">r<sub>1</sub></span>（参照关系 <span class="en">referencing</span>）中的属性集，参照关系 <span class="math">r<sub>2</sub></span>（被参照关系 <span class="en">referenced</span>）的<b>主码</b>。</td>
-                <td>要求<b>参照完整性 (<span class="en">Referential Integrity</span>)</b>：<span class="math">r<sub>1</sub></span> 中外码取值要么在 <span class="math">r<sub>2</sub></span> 主码中存在，要么为 <code>null</code>（若允许空）。</td>
+                <td>关系 <span class="math">r<sub>1</sub></span>（参照关系 <span class="en">referencing</span>）中的属性集，参照关系 <span class="math">r<sub>2</sub></span>（被参照关系 <span class="en">referenced</span>）的<b>主码</b>或另一组满足唯一约束的列。</td>
+                <td>要求<b>参照完整性 (<span class="en">Referential Integrity</span>)</b>：<span class="math">r<sub>1</sub></span> 中外码取值要么在 <span class="math">r<sub>2</sub></span> 被引用的列中存在，要么为 <code>null</code>（若允许空）。</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <h3 id="ch2-university">2.3 教材全程核心模式：University Database Schema</h3>
-        <p>后续 Ch3、Ch4、Ch6、Ch7、Ch8、Ch12、Ch13 的大量真题与课后作业全部基于这套大学数据库模式，建议直接记熟表名、主码（下划线）与外码箭头方向：</p>
+        <h3 id="ch2-university" class="lesson-heading"><span>2.3</span> 怎样从学生姓名查到他选的课程名？</h3>
+        <div class="lesson-term">大学数据库模式 · University Database Schema</div>
+        <div class="lesson">
+          <p>教材把例子细化了。同一门课每年都可能开，甚至同一学期也能分几个班。<code>course</code> 描述课程本身，<code>section</code> 描述某学期的一个具体教学班，<code>takes</code> 记录谁选了哪个班。</p>
+          <p>读图时先找所需的两列。姓名在 <code>student.name</code>，课程名在 <code>course.title</code>。从 student 的 ID 找到 takes 中该生的记录，再用其中的 course_id 找到 course，就能读出课程名。若要查上课时间，还要用课程号、班号、学期和年份一起匹配 section。</p>
+        </div>
+        <h4 class="lesson-ref">沿着外码箭头读图，下划线标出主码</h4>
         <div class="diagram-box">
           <svg viewBox="0 0 760 290" width="760" height="290" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -486,7 +537,13 @@
           <div class="diagram-caption">图 2.1 University 核心表结构及主要外码参照关系（下划线为主码；另有 <code>advisor(s_ID, i_ID)</code> 连接 student 与 instructor）</div>
         </div>
 
-        <h3 id="ch2-ops">2.4 关系运算的属性数与元组数规律（PPT 小结）</h3>
+        <h3 id="ch2-ops" class="lesson-heading"><span>2.4</span> 两张三行的表合起来，有几行？</h3>
+        <div class="lesson-term">笛卡尔积、选择、投影与连接 · Relational Operations</div>
+        <div class="lesson">
+          <p>先想象给每位学生发一份完整的选课记录清单。三位学生各配三条记录，得到 3 × 3 = 9 个组合，这就是<b>笛卡尔积</b>。其中会出现“许安配上林夏的 DB 成绩”这样的错误配对。</p>
+          <div class="mini-table-grid"><div class="mini-table-card"><table><caption class="mini-table-cap">只保留学号相同的组合</caption><thead><tr><th scope="col">姓名</th><th scope="col">课程号</th><th scope="col">分数</th></tr></thead><tbody><tr><td>林夏</td><td>DB</td><td>90</td></tr><tr><td>林夏</td><td>OS</td><td>70</td></tr><tr><td>周宁</td><td>DB</td><td>NULL</td></tr></tbody></table></div><div class="mini-table-card"><table><caption class="mini-table-cap">再只取姓名，按集合去重</caption><thead><tr><th scope="col">姓名</th></tr></thead><tbody><tr><td>林夏</td></tr><tr><td>周宁</td></tr></tbody></table></div></div><p>用学号相等作条件把两表<b>连接</b>，只剩三行。许安没有选课，所以没有匹配。按条件筛行叫<b>选择</b>，只留下想看的列叫<b>投影</b>。右表按关系代数的集合规则合并重复姓名，SQL 中要明确写 <code>DISTINCT</code> 才有同样的效果。</p>
+        </div>
+        <h4 class="lesson-ref">先数列，再数行</h4>
         <div class="table-wrap">
           <table>
             <thead>
@@ -500,6 +557,27 @@
           </table>
         </div>
 
+        <section class="ppt-example" id="ppt-sets">
+          <a class="ppt-source" href="cheatsheet.html#ppt-guide" title="查看所有课件补充">第 2 章课件 · 第 10–18 页</a>
+          <h4>怎样找出只选了数据库的同学？</h4>
+          <p>只考虑 DB 和 OS。设选 DB 的学号集合 A = {S1, S2}，选 OS 的集合 B = {S1}。先把两张名单都投影到学号这一列，再做集合运算。</p>
+          <div class="table-wrap"><table>
+              <thead><tr><th scope="col">想知道什么</th><th scope="col">运算</th><th scope="col">结果</th><th scope="col">SQL 写法</th></tr></thead>
+              <tbody>
+                <tr><td>至少选了一门</td><td>A ∪ B</td><td>S1、S2</td><td>UNION</td></tr>
+                <tr><td>两门都选</td><td>A ∩ B</td><td>S1</td><td>INTERSECT</td></tr>
+                <tr><td>选 DB 没选 OS</td><td>A − B</td><td>S2</td><td>EXCEPT</td></tr>
+                <tr><td>选 OS 没选 DB</td><td>B − A</td><td>空集</td><td>EXCEPT，交换两边</td></tr>
+              </tbody>
+            </table></div>
+          <p>差集有方向。若还有第三门课，A − B 只能说明没选 OS，无法断定这个人只选过 DB。写代数式时要把每一步列出来，这叫过程式描述。SQL 主要说明要什么结果，系统可以自己安排查找路径。</p>
+        </section>
+
+        <details class="quick-check" id="check-2">
+          <summary><span>想一想</span>如果允许同一门课下学期重修，原来的 (sid, cid) 还能当主码吗？</summary>
+          <p>不能。林夏两次修 DB 会得到同一对值。若每学期只能修一次，就把年份和学期也放进标识，例如 (sid, cid, year, semester)。码取决于业务规则。</p>
+        </details>
+        <div class="next-reading no-print"><a href="module2-query.html#ch3">继续阅读 · 第 3 章 · 写查询 →</a></div>
         <h3 id="ch2-ex">📝 Chapter 2 课后习题自测</h3>
         <div class="ex-toolbar">
           <div class="ex-filters">

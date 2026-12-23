@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>考前终极速查表 · 数据库系统复习笔记</title>
+  <title>考前速查表 · 数据库系统复习笔记</title>
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -36,7 +36,8 @@
       <div class="sidebar-title">考前冲刺导航</div>
       <ul class="toc-list">
         <li><a href="#prof-scope">🎯 老师课堂划重点总览</a></li>
-        <li><a href="#formulas">📐 7 大必考公式与算法口诀</a></li>
+        <li><a href="#ppt-guide">课件补充与例题</a></li>
+        <li><a href="#formulas">📐 公式与分步例题</a></li>
         <li><a href="#comparisons">⚖️ 高频易混淆概念对比表</a></li>
         <li><a href="#glossary">🔤 英文卷必识核心术语表</a></li>
       </ul>
@@ -45,8 +46,8 @@
     <main class="main-content">
       <div class="page-hero">
         <div class="eyebrow">Final Cram Sheet · Designed for English Exam Paper</div>
-        <h1>考前 2 小时终极速查表（公式 · 模板 · 英文术语）</h1>
-        <p>专为英文期末试卷打造的浓缩冲刺页：一页纸掌握老师课堂划重点、全部必背公式与算法步骤、易混概念对照以及 60+ 英文题干核心专业词。按 <code>Ctrl+P</code> 可直接打印成考前小册子。</p>
+        <h1>数据库系统 · 考前速查表</h1>
+        <p><a href="#ppt-guide">按课件查例题</a>，或点击章号回到正文。点击公式下的例题查看计算过程。第一次接触这些概念，可以先看<a href="module1-basics.html#ch2-schema-instance">怎样读一张选课表</a>。按 <code>Ctrl + P</code> 可打印。</p>
       </div>
 
       <!-- 1. Professor Scope -->
@@ -58,28 +59,50 @@
               <tr><th>章节</th><th>🔥 重点掌握 / 必考核心</th><th>💡 PPT 标注“了解” / 低优先级</th><th>⚠️ 老师特别提醒的坑</th></tr>
             </thead>
             <tbody>
-              <tr><td><b>Ch1–2</b></td><td>三级抽象、物理数据独立性、超码/候选码/主码/外码</td><td>历史沿革</td><td>Table 是 relation instance；候选键可空，主键不可空</td></tr>
-              <tr><td><b>Ch3–4</b></td><td>SQL 执行顺序、三值逻辑、聚集与分组、外连接、视图更新、参照完整性级联、授权与角色</td><td>大对象 LOB</td><td>WHERE 不能用聚集函数；Natural Join 误连 dept_name；<code>ON</code> 不合并同名列</td></tr>
-              <tr><td><b>Ch5 (补)</b></td><td>触发器 (Trigger)、递归查询、<code>RANK()/CUBE/ROLLUP</code>、防 SQL 注入</td><td>ODBC 底层细节</td><td>—</td></tr>
-              <tr><td><b>Ch6</b></td><td>6 基本运算 + 自然连接 + <b>除法 ÷</b> + 聚集 𝒢 + SQL 互转</td><td>TRC/DRC 演算（PPT未讲）</td><td>纯关系代数去重，SQL 保留重复；除法前必须先投影去多余列</td></tr>
-              <tr><td><b>Ch7–8</b></td><td>E-R 图符号与转表合并规则；<b>FD 精通</b>、求候选码、正则覆盖、无损/保依赖、BCNF &amp; 3NF</td><td><b>MVD / 4NF（了解）</b></td><td>弱实体图不写强实体主码，转表时加；BCNF 检查子模式要看 <span class="math">F<sup>+</sup></span></td></tr>
-              <tr><td><b>Ch10–11</b></td><td>Sector vs Block、分槽页、主/辅助与稠密/稀疏索引、<b>B+ 树结构与插入分裂</b></td><td><b>B+ 树删除（了解）</b></td><td>辅助索引必须是稠密索引；一表最多一个主索引；叶复制/内上移</td></tr>
-              <tr><td><b>Ch12–13</b></td><td>A1–A6 选择代价、外排序、BNLJ/INLJ/Merge-Join、等价规则、<span class="math">V(A,r)</span> 估算、左深树</td><td><b>Hash-Join（了解）</b>、<b>不太可能考递归划分</b></td><td>合取/析取选择大小估算<b>千万别忘乘以 <span class="math">n<sub>r</sub></span></b>！</td></tr>
-              <tr><td><b>Ch14–16</b></td><td>ACID、前驱图判冲突可串、可恢复/无级联、2PL 家族、死锁 Wait-Die/Wound-Wait、<b>立即修改 + Checkpoint 两阶段恢复</b></td><td><b>意向锁 IS/IX/SIX（了解）</b></td><td>Redo 正向重演历史，Undo 逆向写 CLR 并可越过 checkpoint 到 start</td></tr>
+              <tr><td><b><a href="module1-basics.html#ch1-file-vs-dbms">Ch1–2</a></b></td><td>三级抽象、物理数据独立性、超码/候选码/主码/外码</td><td>历史沿革</td><td>候选码是极小超码。SQL 中仅有 UNIQUE 可能仍允许 NULL，主码各列均非空</td></tr>
+              <tr><td><b><a href="module2-query.html#ch3-exec-order">Ch3–4</a></b></td><td>SQL 执行顺序、三值逻辑、聚集与分组、外连接、视图更新、参照完整性级联、授权与角色</td><td>大对象 LOB</td><td>WHERE 不能用聚集函数；Natural Join 误连 dept_name；<code>ON</code> 不合并同名列</td></tr>
+              <tr><td><b><a href="module2-query.html#ch5-trigger">Ch5 (补)</a></b></td><td>触发器 (Trigger)、递归查询、<code>RANK()/CUBE/ROLLUP</code>、防 SQL 注入</td><td>ODBC 底层细节</td><td>—</td></tr>
+              <tr><td><b><a href="module2-query.html#ch6-basic">Ch6</a></b></td><td>6 基本运算 + 自然连接 + <b>除法 ÷</b> + 聚集 𝒢 + SQL 互转</td><td>TRC/DRC 演算（PPT未讲）</td><td>纯关系代数去重，SQL 保留重复；除法前必须先投影去多余列</td></tr>
+              <tr><td><b><a href="module3-design.html#ch7-symbols">Ch7–8</a></b></td><td>E-R 图符号与转表合并规则；<b>FD 精通</b>、求候选码、正则覆盖、无损/保依赖、BCNF &amp; 3NF</td><td><b>MVD / 4NF（了解）</b></td><td>弱实体图不写强实体主码，转表时加；BCNF 检查子模式要看 <span class="math">F<sup>+</sup></span></td></tr>
+              <tr><td><b><a href="module4-storage-query.html#ch10-disk">Ch10–11</a></b></td><td>Sector vs Block、分槽页、主/辅助与稠密/稀疏索引、<b>B+ 树结构与插入分裂</b></td><td><b>B+ 树删除（了解）</b></td><td>辅助索引必须是稠密索引；一表最多一个主索引；叶复制/内上移</td></tr>
+              <tr><td><b><a href="module4-storage-query.html#ch12-sel">Ch12–13</a></b></td><td>A1–A6 选择代价、外排序、BNLJ/INLJ/Merge-Join、等价规则、<span class="math">V(A,r)</span> 估算、左深树</td><td><b>Hash-Join（了解）</b>、<b>不太可能考递归划分</b></td><td>合取/析取选择大小估算<b>千万别忘乘以 <span class="math">n<sub>r</sub></span></b>！</td></tr>
+              <tr><td><b><a href="module5-txn-recovery.html#ch14-acid">Ch14–16</a></b></td><td>ACID、前驱图判冲突可串、可恢复/无级联、2PL 家族、死锁 Wait-Die/Wound-Wait、<b>立即修改 + Checkpoint 两阶段恢复</b></td><td><b>意向锁 IS/IX/SIX（了解）</b></td><td>Redo 正向重演历史，Undo 逆向写 CLR 并可越过 checkpoint 到 start</td></tr>
             </tbody>
           </table>
         </div>
       </section>
 
-      <!-- 2. 7 Core Formulas -->
+      <!-- Course examples -->
+      <section class="chapter-block" id="ppt-guide">
+        <h2>课件补充与例题</h2>
+        <p>按章选一个问题，直接看解题过程。页码按课件从封面起算，部分例子改用了选课数据。第 4 章的两个版本合并列出，第 5 章沿用教材讲解。</p>
+        <dl class="ppt-directory">
+          <div><dt>第 1 章</dt><dd><a href="module1-basics.html#ppt-models">数据模型与设计层次</a></dd></div>
+          <div><dt>第 2 章</dt><dd><a href="module1-basics.html#ppt-sets">并集、交集与差集</a></dd></div>
+          <div><dt>第 3 章</dt><dd><a href="module2-query.html#ppt-selfjoin">自连接与边界条件</a> <a href="module2-query.html#ppt-cte">WITH与标量子查询</a></dd></div>
+          <div><dt>第 4 章</dt><dd><a href="module2-query.html#ppt-fkcheck">外码检查与大对象</a></dd></div>
+          <div><dt>第 6 章</dt><dd><a href="module2-query.html#ppt-assignment">赋值与数据修改</a></dd></div>
+          <div><dt>第 7 章</dt><dd><a href="module3-design.html#ppt-role">角色与三元联系</a> <a href="module3-design.html#ppt-participation">全参与和部分参与</a></dd></div>
+          <div><dt>第 8 章</dt><dd><a href="module3-design.html#ppt-bcnfprojection">BCNF依赖投影</a> <a href="module3-design.html#ppt-denorm">多值依赖与反规范化</a></dd></div>
+          <div><dt>第 10 章</dt><dd><a href="module4-storage-query.html#ppt-lru">LRU逐页演算</a> <a href="module4-storage-query.html#ppt-catalog">数据字典</a></dd></div>
+          <div><dt>第 11 章</dt><dd><a href="module4-storage-query.html#ppt-composite">复合索引与多级索引</a> <a href="module4-storage-query.html#ppt-deleteleaf">B+树删除</a></dd></div>
+          <div><dt>第 12 章</dt><dd><a href="module4-storage-query.html#ppt-joincost">连接代价对比</a> <a href="module4-storage-query.html#ppt-pipeline">物化与流水线</a></dd></div>
+          <div><dt>第 13 章</dt><dd><a href="module4-storage-query.html#ppt-histogram">直方图与不同值</a> <a href="module4-storage-query.html#ppt-dp">连接顺序与动态规划</a></dd></div>
+          <div><dt>第 14 章</dt><dd><a href="module5-txn-recovery.html#ppt-autocommit">自动提交</a> <a href="module5-txn-recovery.html#ppt-phantom">三种读现象</a></dd></div>
+          <div><dt>第 15 章</dt><dd><a href="module5-txn-recovery.html#ppt-queue">锁队列与饥饿</a></dd></div>
+          <div><dt>第 16 章</dt><dd><a href="module5-txn-recovery.html#ppt-stable">稳定存储与写回</a></dd></div>
+        </dl>
+      </section>
+
       <section class="chapter-block" id="formulas">
-        <h2><span>📐 二、7 大必考计算与推导公式速查</span></h2>
+        <h2><span>📐 二、常用公式与分步例题</span></h2>
 
         <div class="grid-2">
           <div class="mini-card">
             <h4>1. 关系除法 ÷（Ch6）</h4>
             <div class="formula-box">r ÷ s = Π<sub>R−S</sub>(r) − Π<sub>R−S</sub>((Π<sub>R−S</sub>(r) × s) − r)</div>
             <p style="font-size:13.5px;">SQL 写法用双重否定：<code>WHERE NOT EXISTS ((全集) EXCEPT (已选))</code>。</p>
+            <div class="example-links">例题　<a href="module2-query.html#ch6-division">找出选齐两门课的人</a></div>
           </div>
           <div class="mini-card">
             <h4>2. 无损连接 &amp; 正则覆盖（Ch8）</h4>
@@ -88,24 +111,27 @@
               • 测左部 <span class="math">A ∈ α</span> 冗余：在<b>原 <span class="math">F</span></b> 下算 <span class="math">(α - A)<sup>+</sup></span> 是否含 <span class="math">β</span>。<br>
               • 测右部 <span class="math">A ∈ β</span> 冗余：在<b>删 <span class="math">A</span> 后的 <span class="math">F'</span></b> 下算 <span class="math">α<sup>+</sup></span> 是否含 <span class="math">A</span>。
             </p>
+            <div class="example-links">例题　<a href="module3-design.html#ch8-decomp">拆表后多出的两行</a> · <a href="module3-design.html#ch8-canonical">怎样去掉冗余依赖</a></div>
           </div>
           <div class="mini-card">
             <h4>3. B+ 树容量与分裂（Ch11，阶数 <span class="math">n</span> = 指针数）</h4>
             <p style="font-size:13.5px;">
-              • 非叶节点指针：<span class="math">⌈ n/2 ⌉ \sim n</span>；键：<span class="math">⌈ n/2 ⌉ - 1 \sim n-1</span>。<br>
-              • 叶节点键：<span class="math">⌈ (n-1)/2 ⌉ \sim n-1</span>。<br>
+              • 非根内部节点指针：<span class="math">⌈ n/2 ⌉ ～ n</span>；键：<span class="math">⌈ n/2 ⌉ - 1 ～ n-1</span>。<br>
+              • 非根叶节点键：<span class="math">⌈ (n-1)/2 ⌉ ～ n-1</span>。<br>
               • 树高上限：<span class="math">⌈ log<sub>⌈ n/2 ⌉</sub>(K) ⌉</span>。<br>
               • 分裂：<b>叶复制 (Copy)</b>，<b>非叶上移 (Push)</b>。
             </p>
+            <div class="example-links">例题　<a href="module4-storage-query.html#ch11-bplus">插入 25，观察叶节点分裂</a></div>
           </div>
           <div class="mini-card">
             <h4>4. 外排序与 Join I/O（Ch12）</h4>
             <p style="font-size:13.5px;">
               • 外排序传输：<span class="math">b<sub>r</sub>(2⌈log<sub>M-1</sub>(b<sub>r</sub>/M)⌉ + 1)</span>（含写出 <span class="math">+2</span>）。<br>
-              • BNLJ：<span class="math">⌈ b<sub>r</sub>/(M-2)⌉ · b<sub>s</sub> + b<sub>r</sub></span>（小块表放外层）。<br>
+              • BNLJ：<span class="math">⌈ b<sub>r</sub>/(M-2)⌉ · b<sub>s</sub> + b<sub>r</sub></span>（比较两种外表选择）。<br>
               • Indexed NLJ：<span class="math">b<sub>r</sub>(t<sub>T</sub>+t<sub>S</sub>) + n<sub>r</sub> · c</span>。<br>
               • Merge-Join（已排）：<span class="math">b<sub>r</sub> + b<sub>s</sub></span>；Hash-Join：<span class="math">3(b<sub>r</sub> + b<sub>s</sub>)</span>。
             </p>
+            <div class="example-links">例题　<a href="module4-storage-query.html#ch12-sort-join">用 4 块内存排序 20 块数据</a></div>
           </div>
           <div class="mini-card">
             <h4>5. 查询结果行数估算（Ch13）</h4>
@@ -114,6 +140,7 @@
               • 合取：<b><span class="math">n<sub>r</sub> · ∏ (s<sub>i</sub> / n<sub>r</sub>)</span></b>；析取：<b><span class="math">n<sub>r</sub> · (1 - ∏(1 - s<sub>i</sub> / n<sub>r</sub>))</span></b>。<br>
               • 非码自然连接：<b><span class="math">(<span class="math">n<sub>r</sub> · n<sub>s</sub></span>) / (<span class="math">max(V(A,r), V(A,s))</span>)</span></b>。
             </p>
+            <div class="example-links">例题　<a href="module4-storage-query.html#ch13-size">一万行里能筛出多少条？</a></div>
           </div>
           <div class="mini-card">
             <h4>6. 死锁预防 &amp; 两阶段恢复（Ch15–16）</h4>
@@ -122,6 +149,7 @@
               • <b>Redo</b>：从最近 <code>&lt;checkpoint L&gt;</code> <b>正向</b>到尾，重做全部写，维护 <code>undo-list</code>（初始 <span class="math">L</span>，见 start 加，见 commit/abort 删）。<br>
               • <b>Undo</b>：从尾<b>逆向</b>到 <code>undo-list</code> 清空，还原旧值 <span class="math">V<sub>1</sub></span> 并写 CLR <code>&lt;T,X,V₁&gt;</code>，见 start 写 <code>&lt;T abort&gt;</code>。
             </p>
+            <div class="example-links">例题　<a href="module5-txn-recovery.html#ch15-deadlock">画等待图</a> · <a href="module5-txn-recovery.html#ch16-ckpt">从六条日志恢复余量</a></div>
           </div>
         </div>
       </section>
